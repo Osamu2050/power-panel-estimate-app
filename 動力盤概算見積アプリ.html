@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>動力盤（コンベア制御盤）概算見積アプリ</title>
+<style>
+  :root{
+    --navy:#1b3a5c; --navy-dark:#122a44; --accent:#2b78c4; --accent-light:#eaf3fb;
+    --gray-bg:#f4f6f8; --border:#d8dee4; --text:#25313c; --muted:#6b7684; --good:#1f7a4d; --warn:#b5581a;
+    --del:#c0392b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    background:var(--gray-bg); color:var(--text); font-size:14px; line-height:1.6;
+  }
+  header{
+    background:linear-gradient(135deg,var(--navy),var(--navy-dark)); color:#fff;
+    padding:22px 28px;
+  }
+  header h1{ margin:0; font-size:20px; letter-spacing:.02em; }
+  header p{ margin:6px 0 0; font-size:12.5px; color:#cfe0f0; }
+  .wrap{ max-width:1280px; margin:0 auto; padding:22px 20px 80px; }
+  .grid{ display:grid; grid-template-columns: 420px 1fr; gap:20px; align-items:start; }
+  @media (max-width:980px){ .grid{ grid-template-columns:1fr; } }
+  .card{
+    background:#fff; border:1px solid var(--border); border-radius:10px;
+    padding:18px 20px; margin-bottom:18px;
+  }
+  .card h2{
+    font-size:14.5px; margin:0 0 14px; padding-bottom:8px; border-bottom:2px solid var(--accent-light);
+    color:var(--navy); display:flex; align-items:center; gap:8px; justify-content:space-between;
+  }
+  .card h2 .badge{
+    background:var(--accent); color:#fff; font-size:11px; padding:2px 8px; border-radius:20px; font-weight:600;
+  }
+  .field{ margin-bottom:12px; }
+  .field label{ display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-bottom:4px; }
+  .field input[type=number], .field input[type=text]{
+    width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:14px;
+    background:#fbfcfd;
+  }
+  input:focus, select:focus{ outline:2px solid var(--accent); background:#fff; }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .hint{ font-size:11.5px; color:var(--muted); margin-top:2px; }
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  th,td{ padding:7px 7px; border-bottom:1px solid var(--border); text-align:right; }
+  th:first-child, td:first-child{ text-align:left; }
+  th{ background:var(--accent-light); color:var(--navy); font-weight:600; font-size:11.5px; }
+  tbody tr:hover{ background:#fafcfe; }
+  .section-total td{ font-weight:700; background:#f6f9fb; border-top:2px solid var(--accent-light); }
+  .cat-row td{ font-weight:700; color:var(--navy); background:#f0f6fb; padding-top:10px; }
+  .price-table input{
+    width:85px; padding:5px 6px; border:1px solid var(--border); border-radius:5px; text-align:right; font-size:12px;
+  }
+  .price-table td.name{ font-size:12.5px; }
+  .price-table td.model{ font-size:11px; color:var(--muted); }
+  details{ margin-top:6px; }
+  summary{
+    cursor:pointer; font-size:12.5px; color:var(--accent); font-weight:600; padding:6px 0; list-style:none;
+  }
+  summary::-webkit-details-marker{ display:none; }
+  summary:before{ content:"▸ "; }
+  details[open] summary:before{ content:"▾ "; }
+  .note{
+    background:#fff7ea; border:1px solid #f0ddb0; color:#7a5a12; font-size:12px; border-radius:8px;
+    padding:10px 12px; margin-top:10px;
+  }
+  .note.blue{ background:var(--accent-light); border-color:#bcdcf5; color:#164a72; }
+  .toggle-row{ display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:13px; }
+  .toggle-row input{ width:16px; height:16px; }
+  .footer-actions{ display:flex; gap:10px; margin-top:6px; flex-wrap:wrap; }
+  button{
+    background:var(--accent); color:#fff; border:none; padding:9px 16px; border-radius:6px; font-size:13px;
+    cursor:pointer; font-weight:600;
+  }
+  button.secondary{ background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  button.danger{ background:#fff; color:var(--del); border:1px solid var(--del); padding:4px 9px; font-size:11px; }
+  button:hover{ opacity:.9; }
+  .muted-small{ font-size:11px; color:var(--muted); }
+  .total-bar{
+    background:var(--navy); color:#fff; border-radius:10px; padding:20px 22px; margin-bottom:18px;
+    display:flex; flex-wrap:wrap; gap:24px; justify-content:space-between; align-items:center;
+  }
+  .total-bar .main-total .label{ font-size:12px; color:#bcd4ea; }
+  .total-bar .main-total .amount{ font-size:30px; font-weight:700; letter-spacing:.02em; }
+  .total-bar .sub-total{ text-align:right; font-size:12.5px; color:#d9e8f5; }
+  .total-bar .sub-total .amount2{ font-size:16px; font-weight:700; color:#fff; }
+  .motor-row-card{ border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:10px; background:#fbfcfd; }
+  .motor-row-card .rowhead{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .motor-row-card .rowhead select.typeSel{ flex:none; width:130px; padding:5px 6px; border:1px solid var(--border); border-radius:5px; font-size:12px; font-weight:600; color:var(--navy); background:#fff; }
+  .motor-row-card .rowhead input[type=text]{ flex:1; min-width:0; font-weight:600; border:none; background:transparent; font-size:13.5px; padding:2px 4px; }
+  .motor-row-card .rowhead input[type=text]:focus{ outline:1px solid var(--accent); background:#fff; }
+  .motor-row-card .sel-line{ display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:8px; }
+  .motor-row-card .sel-line .f label{ font-size:11px; color:var(--muted); display:block; margin-bottom:2px;}
+  .motor-row-card select, .motor-row-card input[type=number]{
+    width:100%; padding:6px 7px; border:1px solid var(--border); border-radius:5px; font-size:12.5px;
+  }
+  .motor-row-card .autosel{ font-size:11px; color:var(--good); margin-top:6px; }
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:#2e2e2e; color:#fff; padding:10px 20px; border-radius:20px;
+    font-size:13px; opacity:0; transition:opacity .3s; pointer-events:none; z-index:999;
+  }
+  .toast.show{opacity:1;}
+  .printOnly{ display:none; }
+  @media print{
+    @page{ margin:12mm; size:A4; }
+    header, .wrap{ display:none !important; }
+    .printOnly{ display:block !important; }
+    body{ background:#fff; font-size:11px; }
+    .p-header h1{ font-size:17px; margin:0 0 10px; color:var(--navy); }
+    .p-info{ width:100%; border-collapse:collapse; font-size:11px; margin-bottom:16px; }
+    .p-info td{ border:1px solid #ccc; padding:5px 9px; }
+    .p-info td.k{ background:#f4f6f8; font-weight:600; width:80px; }
+    .p-summary h2, .p-detail h2{ font-size:13.5px; color:var(--navy); border-bottom:2px solid var(--accent-light); padding-bottom:4px; margin:0 0 8px; }
+    .p-detail h3{ font-size:12px; color:var(--navy); margin:12px 0 4px; }
+    .p-summary table, .p-detail table{ width:100%; border-collapse:collapse; font-size:11px; }
+    .p-summary td, .p-detail td, .p-detail th{ padding:4px 6px; border-bottom:1px solid #ddd; text-align:right; }
+    .p-summary td:first-child, .p-detail td:first-child, .p-detail th:first-child{ text-align:left; }
+    .p-detail th{ background:#eaf3fb; }
+    .p-bold td{ font-weight:700; background:#f6f9fb; }
+    .p-grand td{ font-weight:800; background:var(--accent-light); font-size:12.5px; }
+    .p-pagebreak{ page-break-before: always; break-before: page; }
+    .p-note{ font-size:9.5px; color:#777; margin-top:10px; line-height:1.5; }
+    .p-detail table tr{ page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>動力盤（コンベア制御盤）概算見積アプリ</h1>
+  <p>電動機kW・台数を回路ごとに入力すると、NFB（ノーヒューズブレーカー）・MS（電磁開閉器）を自動選定し、基本回路（メインブレーカー／制御トランス／24Vパワーサプライ／CP6回路）・PLCユニット・自動運転回路・手動操作回路・モニタ画面・盤内照明／コンセントまでまとめて概算します（単価はすべて編集可能な参考値です）</p>
+</header>
+
+<div class="wrap">
+
+  <div class="total-bar">
+    <div class="main-total">
+      <div class="label">概算見積金額（税込）</div>
+      <div class="amount" id="grandTotalTax">¥0</div>
+    </div>
+    <div class="sub-total">
+      税別金額　<span class="amount2" id="grandTotalNoTax">¥0</span><br>
+      <span id="circuitSummary" class="muted-small" style="color:#d9e8f5;"></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: INPUTS -->
+    <div>
+      <div class="card">
+        <h2>案件情報</h2>
+        <div class="row2">
+          <div class="field"><label>工事名称</label><input type="text" id="in_projectName" placeholder="例）〇〇工場 コンベア動力盤"></div>
+          <div class="field"><label>見積日</label><input type="date" id="in_projectDate"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>お客様名（任意）</label><input type="text" id="in_client"></div>
+          <div class="field"><label>作成者（任意）</label><input type="text" id="in_author"></div>
+        </div>
+        <div class="hint">印刷/PDF保存時のファイル名は「工事名称_見積日」になります。</div>
+      </div>
+
+      <div class="card">
+        <h2>① 動力回路入力（電動機） <span class="badge">STEP 1</span></h2>
+        <div id="motorRows"></div>
+        <div class="footer-actions no-print">
+          <button onclick="addMotorRow()">＋ 回路を追加</button>
+        </div>
+        <div class="note blue" style="margin-top:12px;">
+          電動機kWを選ぶと、下記②の選定表に基づきNFB・MSを自動選定します。個数は同一仕様の電動機の台数（同一NFB/MSを台数分計上）です。<br>
+          装置種別　BC：コンベア／BE：バケットエレベータ／OC：振動コンベア／EC：エプロンコンベア／SB：サンドビン（種別を選ぶと回路名が自動で連番になります）
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>② 基本回路（共通回路） <span class="badge">STEP 2</span></h2>
+        <div class="toggle-row">
+          <input type="checkbox" id="in_includeBasic" checked>
+          <label for="in_includeBasic">メインブレーカー・制御トランス・CP（5回路）を含める</label>
+        </div>
+        <div class="hint">メインブレーカーは全電動機のFLC合計×安全率から、制御トランスは制御負荷VA合計から自動選定します。</div>
+        <div class="field" style="margin-top:10px;">
+          <label>メインブレーカー選定安全率<span id="mainMarginVal">125%</span></label>
+          <input type="range" id="in_mainMargin" min="100" max="160" step="5" value="125" style="width:100%;">
+        </div>
+        <div class="note">
+          CPで分けるのは「PLC電源／操作電源／24Vパワーサプライ／入力電源(24V)／出力電源(24V)／駆動電源」の6回路。DI（入力）・DO（出力）は24Vパワーサプライ（DC24V電源装置）から給電し、その1次側（AC）を24Vパワーサプライ用CPで保護する構成です。駆動電源用CPは、運転準備ONの補助リレー接点が入って初めて通電する構成として、運転準備リレーを1点計上します。
+        </div>
+        <div class="toggle-row" style="margin-top:10px;">
+          <input type="checkbox" id="in_includePLC" checked>
+          <label for="in_includePLC">PLCユニット（シーケンサ）本体費用を含める（簡易1式計上）</label>
+        </div>
+        <div class="hint">CPU・電源ユニット・ベース・I/Oユニットまで含めた簡易1式単価です。I/O点数から精密に積算する場合は「iQ-R制御盤概算見積アプリ」をご利用ください。</div>
+        <div class="toggle-row" style="margin-top:10px;">
+          <input type="checkbox" id="in_includeEStop" checked>
+          <label for="in_includeEStop">非常停止回路を含める（簡易版：非常停止ボタン＋リレーによる単純遮断）</label>
+        </div>
+        <div class="hint">非常停止ボタン(1a1b接点)は動力回路数に連動して自動計算します。安全カテゴリ3/4相当の安全回路（安全リレーユニット・二重化監視等）が必要な場合は個別設計が必要です。</div>
+      </div>
+
+      <div class="card">
+        <h2>③ 運転回路・モニタ選択 <span class="badge">STEP 3</span></h2>
+        <div class="toggle-row">
+          <input type="checkbox" id="in_includeAuto" checked>
+          <label for="in_includeAuto">自動運転回路を含める（連動・インターロック）</label>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" id="in_includeManual" checked>
+          <label for="in_includeManual">手動操作回路を含める（現場セレクタ・押ボタン）</label>
+        </div>
+        <div class="toggle-row">
+          <input type="checkbox" id="in_includeMonitor">
+          <label for="in_includeMonitor">モニタ画面（タッチパネルHMI）を含める</label>
+        </div>
+        <div class="field" id="monitorSizeField" style="margin-left:24px; margin-top:-6px;">
+          <label>モニタサイズ</label>
+          <select id="in_monitorSize">
+            <option value="small">小型（7〜8型程度）</option>
+            <option value="medium" selected>中型（10〜12型程度）</option>
+            <option value="large">大型（15型以上）</option>
+          </select>
+        </div>
+        <div class="toggle-row" style="margin-top:4px;">
+          <input type="checkbox" id="in_includeCCLink">
+          <label for="in_includeCCLink">CC-Link IEフィールド接続機能を含める</label>
+        </div>
+        <div class="hint" style="margin-left:24px;">PLCユニット・モニタ画面間等をCC-Link IEフィールドネットワークで接続する場合のネットワークユニット・設定費用を計上します。</div>
+      </div>
+
+      <div class="card">
+        <h2>④ 盤体・工賃 <span class="badge">STEP 4</span></h2>
+        <div class="toggle-row">
+          <input type="checkbox" id="in_includeCabinet" checked>
+          <label for="in_includeCabinet">盤体・付帯部品・配線工賃を含める（動力盤全体の概算）</label>
+        </div>
+        <div class="toggle-row" style="margin-top:4px;">
+          <input type="checkbox" id="in_includeAccessories" checked>
+          <label for="in_includeAccessories">盤内照明・コンセント(2P)を含める</label>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>盤内照明 数量</label>
+            <input type="number" id="in_lightCount" value="1" min="0" step="1">
+          </div>
+          <div class="field">
+            <label>コンセント(2P) 数量</label>
+            <input type="number" id="in_outletCount" value="1" min="0" step="1">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⑤ 見積条件</h2>
+        <div class="row2">
+          <div class="field">
+            <label>諸経費率(%)</label>
+            <input type="number" id="in_overhead" value="10" min="0" step="1">
+          </div>
+          <div class="field">
+            <label>利益率(%)</label>
+            <input type="number" id="in_profit" value="15" min="0" step="1">
+          </div>
+        </div>
+        <div class="field">
+          <label>消費税率(%)</label>
+          <input type="number" id="in_tax" value="10" min="0" step="1">
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>ご利用にあたって</h2>
+        <div class="note blue">
+          本ツールはNFB・MS・CP・トランス等の一般的な組合せを参考にした<b>概算見積</b>です。非常停止回路は簡易版（非常停止ボタン＋リレーによる単純遮断）を計上していますが、安全カテゴリ3/4相当の安全回路（安全リレーユニット・二重化監視等）が必要な場合は個別設計が必ず必要です。実際の型式選定・遮断容量・短絡電流・ノイズ対策も同様に個別確認が必要です。単価・選定表はすべて右側の設定欄で編集できます。
+        </div>
+        <div class="footer-actions no-print">
+          <button onclick="saveData()">💾 保存</button>
+          <button class="secondary" onclick="loadData()">📂 読込</button>
+          <button class="secondary" onclick="doPrint()">🖨 見積書を印刷/PDF保存（最大2枚）</button>
+          <button class="secondary" onclick="clearAll()">🗑 クリア</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS + PRICE TABLES -->
+    <div>
+      <div class="card">
+        <h2>⑥ 見積内訳</h2>
+        <table id="resultTable">
+          <thead><tr><th>項目</th><th>数量</th><th>単価</th><th>金額</th></tr></thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>⑦ NFB・MS 自動選定表（編集可能）</h2>
+        <details open>
+        <summary>電動機kW別 選定表・単価を編集する</summary>
+        <table class="price-table" id="motorSelTable">
+          <thead><tr><th>電動機kW</th><th>参考FLC(A)</th><th>NFB定格(A)</th><th>NFB単価(税別円)</th><th>MS AC-3定格(A)</th><th>MS単価(税別円)<div class="model">サーマル込み</div></th></tr></thead>
+          <tbody id="motorSelBody"></tbody>
+        </table>
+        <div class="note">NFB・MSは一般的な組合せ例を基にした参考選定です。始動方式（Y-Δ、インバータ等）や周囲温度・盤内温度上昇により変わるため、実際の型式は必ず個別に確認してください。</div>
+        <div class="note blue">MS（電磁開閉器）は電磁接触器とサーマルリレー（熱動継電器）が一体になった単価としています。そのため、電動機の過負荷保護（サーマルトリップ機能）は各回路のMS単価にすでに含まれています。</div>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2>⑧ 基本回路 単価設定（編集可能）</h2>
+        <table class="price-table">
+          <thead><tr><th>項目</th><th>基準</th><th>単価(税別,円)</th></tr></thead>
+          <tbody id="basicPriceBody"></tbody>
+        </table>
+        <details>
+          <summary>メインブレーカー定格別 単価表を編集する</summary>
+          <table class="price-table" id="mainBreakerTable">
+            <thead><tr><th>定格(A)</th><th>単価(税別,円)</th></tr></thead>
+            <tbody id="mainBreakerBody"></tbody>
+          </table>
+        </details>
+        <details>
+          <summary>制御トランス容量別 単価表を編集する</summary>
+          <table class="price-table" id="transTable">
+            <thead><tr><th>容量(VA)</th><th>単価(税別,円)</th></tr></thead>
+            <tbody id="transBody"></tbody>
+          </table>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2>⑨ 運転回路・モニタ 単価設定（編集可能）</h2>
+        <table class="price-table">
+          <thead><tr><th>項目</th><th>基準</th><th>単価(税別,円)</th></tr></thead>
+          <tbody>
+            <tr><td class="name">自動運転回路 基本部材<div class="model">リレー・タイマ・結線材料等</div></td><td>1式</td><td><input type="number" id="p_auto_base" value="15000"></td></tr>
+            <tr><td class="name">自動運転回路 インターロック追加<div class="model">回路連動1回路あたり</div></td><td>円/回路</td><td><input type="number" id="p_auto_perckt" value="3500"></td></tr>
+            <tr><td class="name">手動操作回路<div class="model">セレクタSW+押ボタン+配線 1回路あたり</div></td><td>円/回路</td><td><input type="number" id="p_manual_perckt" value="4500"></td></tr>
+            <tr><td class="name">モニタ画面(小型)本体<div class="model">7〜8型程度</div></td><td>1式</td><td><input type="number" id="p_monitor_small" value="120000"></td></tr>
+            <tr><td class="name">モニタ画面(中型)本体<div class="model">10〜12型程度</div></td><td>1式</td><td><input type="number" id="p_monitor_medium" value="180000"></td></tr>
+            <tr><td class="name">モニタ画面(大型)本体<div class="model">15型以上</div></td><td>1式</td><td><input type="number" id="p_monitor_large" value="280000"></td></tr>
+            <tr><td class="name">モニタ画面 設定・プログラム費</td><td>人工</td><td><input type="number" id="p_monitor_days" value="0.5" step="0.1"></td></tr>
+            <tr><td class="name">CC-Link IEフィールドネットワークユニット<div class="model">PLC側 増設ユニット</div></td><td>1式</td><td><input type="number" id="p_cclink_unit" value="65000"></td></tr>
+            <tr><td class="name">CC-Link IEフィールド 配線・設定費</td><td>人工</td><td><input type="number" id="p_cclink_days" value="0.5" step="0.1"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" id="cabinetCard">
+        <h2>⑩ 盤体・付帯部品・工賃 単価設定（編集可能）</h2>
+        <table class="price-table">
+          <thead><tr><th>項目</th><th>基準</th><th>単価(税別,円)</th></tr></thead>
+          <tbody>
+            <tr><td class="name">盤体（小）<div class="model">目安：回路数〜4回路</div></td><td>1面</td><td><input type="number" id="p_cab_s" value="70000"></td></tr>
+            <tr><td class="name">盤体（中）<div class="model">目安：回路数5〜8回路</div></td><td>1面</td><td><input type="number" id="p_cab_m" value="110000"></td></tr>
+            <tr><td class="name">盤体（大）<div class="model">目安：回路数9回路以上</div></td><td>1面</td><td><input type="number" id="p_cab_l" value="170000"></td></tr>
+            <tr><td class="name">端子台・保護部品等雑材料</td><td>円/回路</td><td><input type="number" id="p_material" value="4500"></td></tr>
+            <tr><td class="name">配線・組立 基本工数</td><td>人工</td><td><input type="number" id="p_laborbase" value="3"></td></tr>
+            <tr><td class="name">配線・組立 回路係数</td><td>人工/回路</td><td><input type="number" id="p_laborfactor" value="0.6" step="0.1"></td></tr>
+            <tr><td class="name">人工単価</td><td>円/人工</td><td><input type="number" id="p_manday" value="40000"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="printArea" class="printOnly"></div>
+
+<script>
+/* ===== 定数：電動機kW別 NFB/MS 参考選定表 ===== */
+const MOTOR_SEL_DEFAULT = [
+  {kw:0.2,  flc:1.4,  nfb:15,  ms:12},
+  {kw:0.4,  flc:2.5,  nfb:15,  ms:12},
+  {kw:0.75, flc:3.5,  nfb:15,  ms:12},
+  {kw:1.5,  flc:6.5,  nfb:20,  ms:12},
+  {kw:2.2,  flc:9.0,  nfb:20,  ms:18},
+  {kw:3.7,  flc:14.5, nfb:30,  ms:18},
+  {kw:5.5,  flc:19.5, nfb:30,  ms:26},
+  {kw:7.5,  flc:26,   nfb:40,  ms:35},
+  {kw:11,   flc:38,   nfb:50,  ms:50},
+  {kw:15,   flc:51,   nfb:60,  ms:65},
+  {kw:18.5, flc:62,   nfb:75,  ms:80},
+  {kw:22,   flc:74,   nfb:100, ms:100},
+  {kw:30,   flc:98,   nfb:125, ms:125},
+  {kw:37,   flc:118,  nfb:150, ms:150},
+  {kw:45,   flc:145,  nfb:175, ms:180},
+  {kw:55,   flc:176,  nfb:225, ms:220},
+  {kw:75,   flc:232,  nfb:300, ms:260},
+];
+const NFB_PRICE_DEFAULT = {15:3500,20:3800,30:4200,40:5500,50:6500,60:8000,75:11000,100:15000,125:22000,150:28000,175:35000,225:48000,300:65000};
+const MS_PRICE_DEFAULT  = {12:4500,18:5200,26:6800,35:9000,50:13000,65:17000,80:22000,100:28000,125:38000,150:48000,180:62000,220:82000,260:110000};
+const MAIN_BREAKER_RATINGS = [30,40,50,60,75,100,125,150,175,225,300,400,500,600];
+const MAIN_BREAKER_PRICE_DEFAULT = {30:5200,40:6800,50:8000,60:9800,75:13500,100:18000,125:26000,150:33000,175:41000,225:56000,300:76000,400:110000,500:150000,600:190000};
+const TRANS_RATINGS = [100,200,300,500,750,1000,1500,2000,3000];
+const TRANS_PRICE_DEFAULT = {100:8000,200:9500,300:11000,500:14000,750:18000,1000:22000,1500:30000,2000:40000,3000:55000};
+
+const EQUIPMENT_TYPES = [
+  {code:'BC', label:'コンベア'},
+  {code:'BE', label:'バケットエレベータ'},
+  {code:'OC', label:'振動コンベア'},
+  {code:'EC', label:'エプロンコンベア'},
+  {code:'SB', label:'サンドビン'},
+];
+
+const STORAGE_KEY = 'powerPanelEstimateApp_v1';
+
+let motorRows = [];
+let rowSeq = 1;
+
+function yen(n){ return "¥" + Math.round(n).toLocaleString('ja-JP'); }
+function num(id){ const el=document.getElementById(id); return el ? (parseFloat(el.value)||0) : 0; }
+
+/* ===== 電動機kW別選定表（編集可能テーブル）描画 ===== */
+function renderMotorSelTable(){
+  const tbody = document.getElementById('motorSelBody');
+  tbody.innerHTML = '';
+  MOTOR_SEL_DEFAULT.forEach(row=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="name">${row.kw}kW</td>
+      <td>${row.flc}</td>
+      <td><input type="number" id="sel_nfb_${row.kw}" value="${row.nfb}" style="width:65px;"></td>
+      <td><input type="number" id="p_nfb_${row.nfb}" value="${NFB_PRICE_DEFAULT[row.nfb]}"></td>
+      <td><input type="number" id="sel_ms_${row.kw}" value="${row.ms}" style="width:65px;"></td>
+      <td><input type="number" id="p_ms_${row.ms}" value="${MS_PRICE_DEFAULT[row.ms]}"></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ===== メインブレーカー・トランス単価表 描画 ===== */
+function renderMainBreakerTable(){
+  const tbody = document.getElementById('mainBreakerBody');
+  tbody.innerHTML = '';
+  MAIN_BREAKER_RATINGS.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="name">${r}A</td><td><input type="number" id="p_main_${r}" value="${MAIN_BREAKER_PRICE_DEFAULT[r]}"></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function renderTransTable(){
+  const tbody = document.getElementById('transBody');
+  tbody.innerHTML = '';
+  TRANS_RATINGS.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="name">${r}VA</td><td><input type="number" id="p_trans_${r}" value="${TRANS_PRICE_DEFAULT[r]}"></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function renderBasicPriceTable(){
+  const tbody = document.getElementById('basicPriceBody');
+  tbody.innerHTML = `
+    <tr><td class="name">24Vパワーサプライ本体<div class="model">目安：DC24V/5A程度</div></td><td>1式</td><td><input type="number" id="p_ps24_unit" value="15000"></td></tr>
+    <tr><td class="name">PLC電源用CP</td><td>1回路</td><td><input type="number" id="p_cp_plc" value="2800"></td></tr>
+    <tr><td class="name">操作電源用CP</td><td>1回路</td><td><input type="number" id="p_cp_ope" value="2300"></td></tr>
+    <tr><td class="name">24Vパワーサプライ用CP</td><td>1回路</td><td><input type="number" id="p_cp_ps24" value="2300"></td></tr>
+    <tr><td class="name">入力電源(24V)用CP</td><td>1回路</td><td><input type="number" id="p_cp_di" value="2300"></td></tr>
+    <tr><td class="name">出力電源(24V)用CP</td><td>1回路</td><td><input type="number" id="p_cp_do" value="2300"></td></tr>
+    <tr><td class="name">駆動電源用CP<div class="model">運転準備ONで有効</div></td><td>1回路</td><td><input type="number" id="p_cp_drive" value="2300"></td></tr>
+    <tr><td class="name">運転準備リレー（補助リレー）</td><td>1点</td><td><input type="number" id="p_ready_relay" value="1800"></td></tr>
+    <tr><td class="name">PLCユニット（シーケンサ）本体<div class="model">CPU+電源+ベース+I/O 簡易1式</div></td><td>1式</td><td><input type="number" id="p_plc_unit" value="180000"></td></tr>
+    <tr><td class="name">盤内照明・コンセント用CP</td><td>1回路</td><td><input type="number" id="p_cp_acc" value="2300"></td></tr>
+    <tr><td class="name">盤内照明(LED)</td><td>個</td><td><input type="number" id="p_light" value="3500"></td></tr>
+    <tr><td class="name">コンセント(2P)</td><td>個</td><td><input type="number" id="p_outlet" value="2000"></td></tr>
+    <tr><td class="name">非常停止ボタン<div class="model">1a1b接点、動力回路数に連動</div></td><td>個</td><td><input type="number" id="p_estop_button" value="3200"></td></tr>
+    <tr><td class="name">非常停止回路用リレー（補助リレー）</td><td>1点</td><td><input type="number" id="p_estop_relay" value="2200"></td></tr>
+  `;
+}
+
+/* ===== 電動機回路 行 ===== */
+function nextNumberForType(type, excludeId){
+  let max = 0;
+  motorRows.forEach(r=>{
+    if(excludeId && r.id===excludeId) return;
+    if(r.type===type){
+      const m = /-(\d+)$/.exec(r.name||'');
+      if(m) max = Math.max(max, parseInt(m[1],10));
+    }
+  });
+  return max+1;
+}
+function addMotorRow(data){
+  data = data || {};
+  const id = 'm' + (rowSeq++);
+  const type = data.type || 'BC';
+  let name, autoName;
+  if(data.name){ name = data.name; autoName = false; }
+  else { name = type + '-' + nextNumberForType(type); autoName = true; }
+  const row = { id, type, name, kw: data.kw!==undefined?data.kw:3.7, count: data.count!==undefined?data.count:1, autoName };
+  motorRows.push(row);
+  renderMotorRows();
+}
+function removeMotorRow(id){
+  motorRows = motorRows.filter(r=>r.id!==id);
+  renderMotorRows();
+}
+function motorKwOptions(selected){
+  return MOTOR_SEL_DEFAULT.map(m=>`<option value="${m.kw}" ${String(m.kw)===String(selected)?'selected':''}>${m.kw}kW</option>`).join('');
+}
+function equipmentTypeOptions(selected){
+  return EQUIPMENT_TYPES.map(t=>`<option value="${t.code}" ${t.code===selected?'selected':''}>${t.code}（${t.label}）</option>`).join('');
+}
+function renderMotorRows(){
+  const wrap = document.getElementById('motorRows');
+  wrap.innerHTML = '';
+  motorRows.forEach(row=>{
+    const div = document.createElement('div');
+    div.className = 'motor-row-card';
+    div.innerHTML = `
+      <div class="rowhead">
+        <select class="typeSel" onchange="updateMotorField('${row.id}','type',this.value)">${equipmentTypeOptions(row.type)}</select>
+        <input type="text" value="${row.name}" oninput="updateMotorField('${row.id}','name',this.value)">
+        <button class="danger no-print" onclick="removeMotorRow('${row.id}')">× 削除</button>
+      </div>
+      <div class="sel-line">
+        <div class="f"><label>電動機容量</label><select onchange="updateMotorField('${row.id}','kw',this.value)">${motorKwOptions(row.kw)}</select></div>
+        <div class="f"><label>台数(個数)</label><input type="number" min="1" step="1" value="${row.count}" oninput="updateMotorField('${row.id}','count',this.value)"></div>
+        <div class="f autosel-nfb"><label>自動選定 NFB</label><div class="autosel"></div></div>
+        <div class="f autosel-ms"><label>自動選定 MS</label><div class="autosel"></div></div>
+      </div>
+    `;
+    wrap.appendChild(div);
+    const sel = MOTOR_SEL_DEFAULT.find(m=>String(m.kw)===String(row.kw));
+    if(sel){
+      div.querySelector('.autosel-nfb .autosel').textContent = 'NFB ' + sel.nfb + 'A';
+      div.querySelector('.autosel-ms .autosel').textContent = 'MS ' + sel.ms + 'A級';
+    }
+  });
+  calc();
+}
+function updateMotorField(id, field, value){
+  const row = motorRows.find(r=>r.id===id);
+  if(!row) return;
+  if(field==='name'){ row.name = value; row.autoName = false; }
+  if(field==='type'){
+    row.type = value;
+    if(row.autoName){
+      row.name = value + '-' + nextNumberForType(value, row.id);
+    }
+  }
+  if(field==='kw') row.kw = parseFloat(value);
+  if(field==='count') row.count = parseInt(value)||1;
+  renderMotorRows();
+}
+
+/* ===== 選定ヘルパー ===== */
+function currentSelForKw(kw){
+  const nfb = num('sel_nfb_'+kw);
+  const ms = num('sel_ms_'+kw);
+  return { nfb, ms };
+}
+function nfbPrice(rating){ return num('p_nfb_'+rating); }
+function msPrice(rating){ return num('p_ms_'+rating); }
+
+function pickStandard(list, need){
+  for(const r of list){ if(r>=need) return r; }
+  return list[list.length-1];
+}
+
+/* ===== メイン計算 ===== */
+function calc(){
+  const rows = [];
+  let motorSubtotal = 0;
+  let totalFLC = 0;
+  let circuitCount = 0;
+
+  rows.push(['<b>■ 動力回路（電動機ごとのNFB・MS）</b>','','','']);
+  motorRows.forEach(m=>{
+    const sel = currentSelForKw(m.kw);
+    const flcRow = MOTOR_SEL_DEFAULT.find(x=>String(x.kw)===String(m.kw));
+    const flc = flcRow ? flcRow.flc : 0;
+    totalFLC += flc * m.count;
+    circuitCount += 1;
+    const pNfb = nfbPrice(sel.nfb);
+    const pMs = msPrice(sel.ms);
+    const nfbAmount = pNfb * m.count;
+    const msAmount = pMs * m.count;
+    motorSubtotal += nfbAmount + msAmount;
+    rows.push([m.name+'　NFB '+sel.nfb+'A（'+m.kw+'kW用）', m.count+'台', yen(pNfb), yen(nfbAmount)]);
+    rows.push([m.name+'　MS '+sel.ms+'A級（'+m.kw+'kW用、サーマル込み）', m.count+'台', yen(pMs), yen(msAmount)]);
+  });
+  rows.push(['<b>小計（動力回路）</b>','','','<b>'+yen(motorSubtotal)+'</b>', 'section']);
+
+  /* 基本回路 */
+  let basicSubtotal = 0;
+  const includeBasic = document.getElementById('in_includeBasic').checked;
+  let mainRating = 0, transRating = 0;
+  if(includeBasic){
+    rows.push(['<b>■ 基本回路（メインブレーカー・制御トランス・CP）</b>','','','']);
+
+    const margin = num('in_mainMargin')/100;
+    const needMain = totalFLC * margin;
+    mainRating = pickStandard(MAIN_BREAKER_RATINGS, needMain);
+    const mainPrice = num('p_main_'+mainRating);
+    basicSubtotal += mainPrice;
+    rows.push(['メインブレーカー（3相220V）'+mainRating+'A<div class="muted-small">全電動機FLC合計'+totalFLC.toFixed(1)+'A×'+(margin*100).toFixed(0)+'%より選定</div>', '1台', yen(mainPrice), yen(mainPrice)]);
+
+    const monitorOn = document.getElementById('in_includeMonitor').checked;
+    const autoOn = document.getElementById('in_includeAuto').checked;
+    const needVA = 100 + circuitCount*50 + (monitorOn?150:0) + (autoOn?80:0) + 150 /*24Vパワーサプライ負担分*/;
+    transRating = pickStandard(TRANS_RATINGS, needVA);
+    const transPrice = num('p_trans_'+transRating);
+    basicSubtotal += transPrice;
+    rows.push(['制御トランス（220V/100V）'+transRating+'VA<div class="muted-small">制御負荷概算'+needVA+'VAより選定（24Vパワーサプライ負担分含む）</div>', '1台', yen(transPrice), yen(transPrice)]);
+
+    const ps24Price = num('p_ps24_unit');
+    basicSubtotal += ps24Price;
+    rows.push(['24Vパワーサプライ本体<div class="muted-small">DI/DO用DC24V電源</div>', '1式', yen(ps24Price), yen(ps24Price)]);
+
+    const cpItems = [
+      ['PLC電源用CP','p_cp_plc'],
+      ['操作電源用CP','p_cp_ope'],
+      ['24Vパワーサプライ用CP','p_cp_ps24'],
+      ['入力電源(24V)用CP','p_cp_di'],
+      ['出力電源(24V)用CP','p_cp_do'],
+      ['駆動電源用CP（運転準備ONで有効）','p_cp_drive'],
+    ];
+    cpItems.forEach(([label,priceId])=>{
+      const p = num(priceId);
+      basicSubtotal += p;
+      rows.push([label, '1回路', yen(p), yen(p)]);
+    });
+    const readyRelay = num('p_ready_relay');
+    basicSubtotal += readyRelay;
+    rows.push(['運転準備リレー（補助リレー）', '1点', yen(readyRelay), yen(readyRelay)]);
+
+    rows.push(['<b>小計（基本回路）</b>','','','<b>'+yen(basicSubtotal)+'</b>', 'section']);
+  }
+
+  /* PLCユニット */
+  let plcSubtotal = 0;
+  const includePLC = document.getElementById('in_includePLC').checked;
+  if(includePLC){
+    rows.push(['<b>■ PLCユニット（シーケンサ）</b>','','','']);
+    const plcPrice = num('p_plc_unit');
+    plcSubtotal += plcPrice;
+    rows.push(['PLCユニット本体<div class="muted-small">CPU+電源+ベース+I/O 簡易1式</div>', '1式', yen(plcPrice), yen(plcPrice)]);
+    rows.push(['<b>小計（PLCユニット）</b>','','','<b>'+yen(plcSubtotal)+'</b>', 'section']);
+  }
+
+  /* 非常停止回路（簡易版） */
+  let estopSubtotal = 0;
+  const includeEStop = document.getElementById('in_includeEStop').checked;
+  if(includeEStop){
+    rows.push(['<b>■ 非常停止回路（簡易版）</b>','','','']);
+    const estopButtonPrice = num('p_estop_button');
+    const estopButtonAmount = estopButtonPrice*circuitCount;
+    estopSubtotal += estopButtonAmount;
+    rows.push(['非常停止ボタン(1a1b接点)<div class="muted-small">動力回路数に連動</div>', circuitCount+'個', yen(estopButtonPrice), yen(estopButtonAmount)]);
+    const estopRelayPrice = num('p_estop_relay');
+    estopSubtotal += estopRelayPrice;
+    rows.push(['非常停止回路用リレー（補助リレー）', '1点', yen(estopRelayPrice), yen(estopRelayPrice)]);
+    rows.push(['<b>小計（非常停止回路）</b>','','','<b>'+yen(estopSubtotal)+'</b>', 'section']);
+  }
+
+  /* 盤内照明・コンセント */
+  let accessorySubtotal = 0;
+  const includeAccessories = document.getElementById('in_includeAccessories').checked;
+  if(includeAccessories){
+    rows.push(['<b>■ 盤内照明・コンセント</b>','','','']);
+    const cpAcc = num('p_cp_acc');
+    accessorySubtotal += cpAcc;
+    rows.push(['盤内照明・コンセント用CP', '1回路', yen(cpAcc), yen(cpAcc)]);
+    const lightCount = num('in_lightCount');
+    const lightPrice = num('p_light');
+    const lightAmount = lightPrice*lightCount;
+    accessorySubtotal += lightAmount;
+    rows.push(['盤内照明(LED)', lightCount+'個', yen(lightPrice), yen(lightAmount)]);
+    const outletCount = num('in_outletCount');
+    const outletPrice = num('p_outlet');
+    const outletAmount = outletPrice*outletCount;
+    accessorySubtotal += outletAmount;
+    rows.push(['コンセント(2P)', outletCount+'個', yen(outletPrice), yen(outletAmount)]);
+    rows.push(['<b>小計（盤内照明・コンセント）</b>','','','<b>'+yen(accessorySubtotal)+'</b>', 'section']);
+  }
+
+  /* 運転回路・モニタ */
+  let opSubtotal = 0;
+  const includeAuto = document.getElementById('in_includeAuto').checked;
+  const includeManual = document.getElementById('in_includeManual').checked;
+  const includeMonitor = document.getElementById('in_includeMonitor').checked;
+  const includeCCLink = document.getElementById('in_includeCCLink').checked;
+  if(includeAuto || includeManual || includeMonitor || includeCCLink){
+    rows.push(['<b>■ 運転回路・モニタ画面</b>','','','']);
+  }
+  if(includeAuto){
+    const base = num('p_auto_base');
+    const per = num('p_auto_perckt');
+    const perAmount = per*circuitCount;
+    opSubtotal += base + perAmount;
+    rows.push(['自動運転回路 基本部材', '1式', yen(base), yen(base)]);
+    rows.push(['自動運転回路 インターロック（回路数連動）', circuitCount+'回路', yen(per), yen(perAmount)]);
+  }
+  if(includeManual){
+    const per = num('p_manual_perckt');
+    const amount = per*circuitCount;
+    opSubtotal += amount;
+    rows.push(['手動操作回路（セレクタ・押ボタン）', circuitCount+'回路', yen(per), yen(amount)]);
+  }
+  const monitorSizeLabels = {small:'小型（7〜8型程度）', medium:'中型（10〜12型程度）', large:'大型（15型以上）'};
+  if(includeMonitor){
+    const size = document.getElementById('in_monitorSize').value;
+    const unit = num('p_monitor_'+size);
+    const days = num('p_monitor_days');
+    const manday = num('p_manday');
+    const daysAmount = days*manday;
+    opSubtotal += unit + daysAmount;
+    rows.push(['モニタ画面(タッチパネルHMI)本体　'+monitorSizeLabels[size], '1式', yen(unit), yen(unit)]);
+    rows.push(['モニタ画面 設定・プログラム費', days+'人工', yen(manday), yen(daysAmount)]);
+  }
+  if(includeCCLink){
+    const cclinkUnit = num('p_cclink_unit');
+    const cclinkDays = num('p_cclink_days');
+    const mandayPrice2 = num('p_manday');
+    const cclinkDaysAmount = cclinkDays*mandayPrice2;
+    opSubtotal += cclinkUnit + cclinkDaysAmount;
+    rows.push(['CC-Link IEフィールドネットワークユニット', '1式', yen(cclinkUnit), yen(cclinkUnit)]);
+    rows.push(['CC-Link IEフィールド 配線・設定費', cclinkDays+'人工', yen(mandayPrice2), yen(cclinkDaysAmount)]);
+  }
+  if(includeAuto || includeManual || includeMonitor || includeCCLink){
+    rows.push(['<b>小計（運転回路・モニタ画面）</b>','','','<b>'+yen(opSubtotal)+'</b>', 'section']);
+  }
+
+  /* 盤体・工賃 */
+  let cabinetSubtotal = 0;
+  const includeCabinet = document.getElementById('in_includeCabinet').checked;
+  if(includeCabinet){
+    rows.push(['<b>■ 盤体・付帯部品・工賃</b>','','','']);
+    let cabPrice, cabLabel;
+    if(circuitCount<=4){ cabPrice=num('p_cab_s'); cabLabel='盤体（小）'; }
+    else if(circuitCount<=8){ cabPrice=num('p_cab_m'); cabLabel='盤体（中）'; }
+    else { cabPrice=num('p_cab_l'); cabLabel='盤体（大）'; }
+    cabinetSubtotal += cabPrice;
+    rows.push([cabLabel, '1面', yen(cabPrice), yen(cabPrice)]);
+
+    const materialPrice = num('p_material');
+    const materialAmount = materialPrice*circuitCount;
+    cabinetSubtotal += materialAmount;
+    rows.push(['端子台・保護部品等雑材料', circuitCount+'回路', yen(materialPrice), yen(materialAmount)]);
+
+    const laborDays = num('p_laborbase') + num('p_laborfactor')*circuitCount;
+    const mandayPrice = num('p_manday');
+    const laborAmount = laborDays*mandayPrice;
+    cabinetSubtotal += laborAmount;
+    rows.push(['配線・組立工賃', laborDays.toFixed(1)+'人工', yen(mandayPrice), yen(laborAmount)]);
+
+    rows.push(['<b>小計（盤体・付帯・工賃）</b>','','','<b>'+yen(cabinetSubtotal)+'</b>','section']);
+  }
+
+  const directSubtotal = motorSubtotal + basicSubtotal + plcSubtotal + estopSubtotal + accessorySubtotal + opSubtotal + cabinetSubtotal;
+  const overheadRate = num('in_overhead')/100;
+  const profitRate = num('in_profit')/100;
+  const taxRate = num('in_tax')/100;
+
+  const overhead = directSubtotal*overheadRate;
+  const afterOverhead = directSubtotal+overhead;
+  const profit = afterOverhead*profitRate;
+  const totalNoTax = afterOverhead+profit;
+  const tax = totalNoTax*taxRate;
+  const totalWithTax = totalNoTax+tax;
+
+  rows.push(['<b>直接費 合計</b>','','','<b>'+yen(directSubtotal)+'</b>','section']);
+  rows.push(['諸経費（'+num('in_overhead')+'%）','','',yen(overhead)]);
+  rows.push(['利益（'+num('in_profit')+'%）','','',yen(profit)]);
+  rows.push(['<b>見積金額（税別）</b>','','','<b>'+yen(totalNoTax)+'</b>','section']);
+  rows.push(['消費税（'+num('in_tax')+'%）','','',yen(tax)]);
+  rows.push(['<b>見積金額（税込）</b>','','','<b>'+yen(totalWithTax)+'</b>','section']);
+
+  const tbody = document.getElementById('resultBody');
+  tbody.innerHTML = '';
+  rows.forEach(r=>{
+    const tr = document.createElement('tr');
+    if(r[4]==='section') tr.className='section-total';
+    tr.innerHTML = '<td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td>';
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('grandTotalTax').textContent = yen(totalWithTax);
+  document.getElementById('grandTotalNoTax').textContent = yen(totalNoTax);
+  document.getElementById('circuitSummary').textContent =
+    '動力回路 '+circuitCount+'回路　（FLC合計 約'+totalFLC.toFixed(1)+'A'+(includeBasic?'　主幹'+mainRating+'A／トランス'+transRating+'VA':'')+'）';
+}
+
+/* ===== 保存・読込・クリア ===== */
+function collectState(){
+  return {
+    motorRows,
+    in_projectName: document.getElementById('in_projectName').value,
+    in_projectDate: document.getElementById('in_projectDate').value,
+    in_client: document.getElementById('in_client').value,
+    in_author: document.getElementById('in_author').value,
+    in_includeBasic: document.getElementById('in_includeBasic').checked,
+    in_mainMargin: document.getElementById('in_mainMargin').value,
+    in_includeAuto: document.getElementById('in_includeAuto').checked,
+    in_includeManual: document.getElementById('in_includeManual').checked,
+    in_includeMonitor: document.getElementById('in_includeMonitor').checked,
+    in_monitorSize: document.getElementById('in_monitorSize').value,
+    in_includeCCLink: document.getElementById('in_includeCCLink').checked,
+    in_includeCabinet: document.getElementById('in_includeCabinet').checked,
+    in_includePLC: document.getElementById('in_includePLC').checked,
+    in_includeEStop: document.getElementById('in_includeEStop').checked,
+    in_includeAccessories: document.getElementById('in_includeAccessories').checked,
+    in_lightCount: document.getElementById('in_lightCount').value,
+    in_outletCount: document.getElementById('in_outletCount').value,
+    in_overhead: document.getElementById('in_overhead').value,
+    in_profit: document.getElementById('in_profit').value,
+    in_tax: document.getElementById('in_tax').value,
+  };
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+function saveData(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(collectState()));
+  showToast('✅ 保存しました');
+}
+function loadData(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw){ showToast('保存データがありません'); return; }
+  const state = JSON.parse(raw);
+  motorRows = state.motorRows || [];
+  document.getElementById('in_projectName').value = state.in_projectName ?? '';
+  document.getElementById('in_projectDate').value = state.in_projectDate ?? new Date().toISOString().slice(0,10);
+  document.getElementById('in_client').value = state.in_client ?? '';
+  document.getElementById('in_author').value = state.in_author ?? '';
+  document.getElementById('in_includeBasic').checked = state.in_includeBasic ?? true;
+  document.getElementById('in_mainMargin').value = state.in_mainMargin ?? 125;
+  document.getElementById('mainMarginVal').textContent = document.getElementById('in_mainMargin').value + '%';
+  document.getElementById('in_includeAuto').checked = state.in_includeAuto ?? true;
+  document.getElementById('in_includeManual').checked = state.in_includeManual ?? true;
+  document.getElementById('in_includeMonitor').checked = state.in_includeMonitor ?? false;
+  document.getElementById('in_monitorSize').value = state.in_monitorSize ?? 'medium';
+  document.getElementById('in_includeCCLink').checked = state.in_includeCCLink ?? false;
+  document.getElementById('monitorSizeField').style.opacity = document.getElementById('in_includeMonitor').checked ? '1' : '.4';
+  document.getElementById('in_includeCabinet').checked = state.in_includeCabinet ?? true;
+  document.getElementById('in_includePLC').checked = state.in_includePLC ?? true;
+  document.getElementById('in_includeEStop').checked = state.in_includeEStop ?? true;
+  document.getElementById('in_includeAccessories').checked = state.in_includeAccessories ?? true;
+  document.getElementById('in_lightCount').value = state.in_lightCount ?? 1;
+  document.getElementById('in_outletCount').value = state.in_outletCount ?? 1;
+  document.getElementById('in_overhead').value = state.in_overhead ?? 10;
+  document.getElementById('in_profit').value = state.in_profit ?? 15;
+  document.getElementById('in_tax').value = state.in_tax ?? 10;
+  renderMotorRows();
+  showToast('📂 読み込みました');
+}
+function clearAll(){
+  if(!confirm('入力内容をすべてクリアします。よろしいですか？')) return;
+  motorRows = [];
+  addMotorRow({type:'BC', kw:3.7, count:1});
+  showToast('クリアしました');
+}
+
+/* ===== 印刷用 見積書（サマリー＋明細を分離、最大2枚想定） ===== */
+function esc(s){
+  return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function sanitizeFileName(s){
+  const cleaned = String(s||'').replace(/[\\\/:*?"<>|]/g,'_').trim();
+  return cleaned || '動力盤見積';
+}
+function buildDetailTable(title, lines, subtotal, cols){
+  cols = cols || ['項目','数量/構成','金額'];
+  let h = `<h3>${title}</h3><table><thead><tr><th>${cols[0]}</th><th>${cols[1]}</th><th>${cols[2]}</th></tr></thead><tbody>`;
+  lines.forEach(l=>{ h += `<tr><td>${l[0]}</td><td>${l[1]}</td><td>${l[2]}</td></tr>`; });
+  h += `<tr class="p-bold"><td colspan="2">小計</td><td>${yen(subtotal)}</td></tr></tbody></table>`;
+  return h;
+}
+function doPrint(){
+  const projectName = document.getElementById('in_projectName').value.trim() || '動力盤見積';
+  const dateVal = document.getElementById('in_projectDate').value || new Date().toISOString().slice(0,10);
+  const client = document.getElementById('in_client').value.trim();
+  const author = document.getElementById('in_author').value.trim();
+
+  let totalFLC = 0, circuitCount = 0, motorSubtotal = 0;
+  const motorLines = [];
+  motorRows.forEach(m=>{
+    const sel = currentSelForKw(m.kw);
+    const flcRow = MOTOR_SEL_DEFAULT.find(x=>String(x.kw)===String(m.kw));
+    const flc = flcRow ? flcRow.flc : 0;
+    totalFLC += flc*m.count;
+    circuitCount += 1;
+    const pNfb = nfbPrice(sel.nfb), pMs = msPrice(sel.ms);
+    const amount = (pNfb+pMs)*m.count;
+    motorSubtotal += amount;
+    motorLines.push([esc(m.name)+'（'+m.kw+'kW）', m.count+'台　NFB'+sel.nfb+'A+MS'+sel.ms+'A級(サーマル込み)', yen(amount)]);
+  });
+
+  let basicLines = [], basicSubtotal = 0, mainRating = 0, transRating = 0;
+  const includeBasic = document.getElementById('in_includeBasic').checked;
+  const monitorOn = document.getElementById('in_includeMonitor').checked;
+  const autoOn = document.getElementById('in_includeAuto').checked;
+  if(includeBasic){
+    const margin = num('in_mainMargin')/100;
+    mainRating = pickStandard(MAIN_BREAKER_RATINGS, totalFLC*margin);
+    const mainPrice = num('p_main_'+mainRating);
+    basicSubtotal += mainPrice;
+    basicLines.push(['メインブレーカー（3相220V）', mainRating+'A', yen(mainPrice)]);
+
+    const needVA = 100 + circuitCount*50 + (monitorOn?150:0) + (autoOn?80:0) + 150;
+    transRating = pickStandard(TRANS_RATINGS, needVA);
+    const transPrice = num('p_trans_'+transRating);
+    basicSubtotal += transPrice;
+    basicLines.push(['制御トランス（220V/100V）', transRating+'VA', yen(transPrice)]);
+
+    const ps24Price = num('p_ps24_unit');
+    basicSubtotal += ps24Price;
+    basicLines.push(['24Vパワーサプライ本体', '1式', yen(ps24Price)]);
+
+    const cpItems = [
+      ['PLC電源用CP','p_cp_plc'],['操作電源用CP','p_cp_ope'],['24Vパワーサプライ用CP','p_cp_ps24'],
+      ['入力電源(24V)用CP','p_cp_di'],['出力電源(24V)用CP','p_cp_do'],['駆動電源用CP（運転準備ONで有効）','p_cp_drive'],
+    ];
+    cpItems.forEach(([label,id])=>{ const p=num(id); basicSubtotal+=p; basicLines.push([label,'1回路',yen(p)]); });
+    const readyRelay = num('p_ready_relay');
+    basicSubtotal += readyRelay;
+    basicLines.push(['運転準備リレー','1点',yen(readyRelay)]);
+  }
+
+  let plcLines = [], plcSubtotal = 0;
+  const includePLC = document.getElementById('in_includePLC').checked;
+  if(includePLC){
+    const plcPrice = num('p_plc_unit');
+    plcSubtotal += plcPrice;
+    plcLines.push(['PLCユニット本体（CPU+電源+ベース+I/O 簡易1式）', '1式', yen(plcPrice)]);
+  }
+
+  let estopLines = [], estopSubtotal = 0;
+  const includeEStop = document.getElementById('in_includeEStop').checked;
+  if(includeEStop){
+    const estopButtonPrice = num('p_estop_button'), estopButtonAmount = estopButtonPrice*circuitCount;
+    estopSubtotal += estopButtonAmount;
+    estopLines.push(['非常停止ボタン(1a1b接点)', circuitCount+'個', yen(estopButtonAmount)]);
+    const estopRelayPrice = num('p_estop_relay');
+    estopSubtotal += estopRelayPrice;
+    estopLines.push(['非常停止回路用リレー（補助リレー）', '1点', yen(estopRelayPrice)]);
+  }
+
+  let accLines = [], accessorySubtotal = 0;
+  const includeAccessories = document.getElementById('in_includeAccessories').checked;
+  if(includeAccessories){
+    const cpAcc = num('p_cp_acc');
+    accessorySubtotal += cpAcc;
+    accLines.push(['盤内照明・コンセント用CP', '1回路', yen(cpAcc)]);
+    const lightCount = num('in_lightCount'), lightPrice = num('p_light'), lightAmt = lightPrice*lightCount;
+    accessorySubtotal += lightAmt;
+    accLines.push(['盤内照明(LED)', lightCount+'個', yen(lightAmt)]);
+    const outletCount = num('in_outletCount'), outletPrice = num('p_outlet'), outletAmt = outletPrice*outletCount;
+    accessorySubtotal += outletAmt;
+    accLines.push(['コンセント(2P)', outletCount+'個', yen(outletAmt)]);
+  }
+
+  let opLines = [], opSubtotal = 0;
+  const includeManual = document.getElementById('in_includeManual').checked;
+  if(autoOn){
+    const base=num('p_auto_base'), per=num('p_auto_perckt'), perAmt=per*circuitCount;
+    opSubtotal += base+perAmt;
+    opLines.push(['自動運転回路（基本部材＋インターロック）', circuitCount+'回路', yen(base+perAmt)]);
+  }
+  if(includeManual){
+    const per=num('p_manual_perckt'), amt=per*circuitCount;
+    opSubtotal += amt;
+    opLines.push(['手動操作回路（セレクタ・押ボタン）', circuitCount+'回路', yen(amt)]);
+  }
+  const monitorSizeLabelsP = {small:'小型', medium:'中型', large:'大型'};
+  if(monitorOn){
+    const size = document.getElementById('in_monitorSize').value;
+    const unit=num('p_monitor_'+size), days=num('p_monitor_days'), manday=num('p_manday'), daysAmt=days*manday;
+    opSubtotal += unit+daysAmt;
+    opLines.push(['モニタ画面('+monitorSizeLabelsP[size]+')本体＋設定・プログラム費', days+'人工分含む', yen(unit+daysAmt)]);
+  }
+  const includeCCLink = document.getElementById('in_includeCCLink').checked;
+  if(includeCCLink){
+    const cclinkUnit = num('p_cclink_unit'), cclinkDays = num('p_cclink_days'), manday2 = num('p_manday'), cclinkDaysAmt = cclinkDays*manday2;
+    opSubtotal += cclinkUnit + cclinkDaysAmt;
+    opLines.push(['CC-Link IEフィールドネットワークユニット＋配線・設定費', cclinkDays+'人工分含む', yen(cclinkUnit+cclinkDaysAmt)]);
+  }
+
+  let cabLines = [], cabinetSubtotal = 0;
+  const includeCabinet = document.getElementById('in_includeCabinet').checked;
+  if(includeCabinet){
+    let cabPrice, cabLabel;
+    if(circuitCount<=4){ cabPrice=num('p_cab_s'); cabLabel='盤体（小）'; }
+    else if(circuitCount<=8){ cabPrice=num('p_cab_m'); cabLabel='盤体（中）'; }
+    else { cabPrice=num('p_cab_l'); cabLabel='盤体（大）'; }
+    cabinetSubtotal += cabPrice;
+    cabLines.push([cabLabel, '1面', yen(cabPrice)]);
+    const matPrice = num('p_material'), matAmt = matPrice*circuitCount;
+    cabinetSubtotal += matAmt;
+    cabLines.push(['端子台・保護部品等雑材料', circuitCount+'回路', yen(matAmt)]);
+    const laborDays = num('p_laborbase') + num('p_laborfactor')*circuitCount, mandayPrice = num('p_manday'), laborAmt = laborDays*mandayPrice;
+    cabinetSubtotal += laborAmt;
+    cabLines.push(['配線・組立工賃', laborDays.toFixed(1)+'人工', yen(laborAmt)]);
+  }
+
+  const directSubtotal = motorSubtotal + basicSubtotal + plcSubtotal + estopSubtotal + accessorySubtotal + opSubtotal + cabinetSubtotal;
+  const overheadRate = num('in_overhead')/100, profitRate = num('in_profit')/100, taxRate = num('in_tax')/100;
+  const overhead = directSubtotal*overheadRate;
+  const afterOverhead = directSubtotal+overhead;
+  const profit = afterOverhead*profitRate;
+  const totalNoTax = afterOverhead+profit;
+  const tax = totalNoTax*taxRate;
+  const totalWithTax = totalNoTax+tax;
+
+  let html = `<div class="p-header"><h1>動力盤 概算見積書</h1>
+    <table class="p-info">
+      <tr><td class="k">件名</td><td>${esc(projectName)}</td><td class="k">見積日</td><td>${esc(dateVal)}</td></tr>
+      <tr><td class="k">お客様名</td><td>${esc(client)}</td><td class="k">作成者</td><td>${esc(author)}</td></tr>
+    </table></div>`;
+
+  html += `<div class="p-summary"><h2>① 内訳サマリー（項目別小計）</h2><table>
+    <tr><td>動力回路（NFB・MS）小計　${circuitCount}回路</td><td colspan="2">${yen(motorSubtotal)}</td></tr>`;
+  if(includeBasic) html += `<tr><td>基本回路（主幹${mainRating}A／トランス${transRating}VA／24Vパワーサプライ／CP6回路）小計</td><td colspan="2">${yen(basicSubtotal)}</td></tr>`;
+  if(includePLC) html += `<tr><td>PLCユニット（シーケンサ） 小計</td><td colspan="2">${yen(plcSubtotal)}</td></tr>`;
+  if(includeEStop) html += `<tr><td>非常停止回路（簡易版） 小計</td><td colspan="2">${yen(estopSubtotal)}</td></tr>`;
+  if(includeAccessories) html += `<tr><td>盤内照明・コンセント 小計</td><td colspan="2">${yen(accessorySubtotal)}</td></tr>`;
+  if(opLines.length) html += `<tr><td>運転回路・モニタ画面 小計</td><td colspan="2">${yen(opSubtotal)}</td></tr>`;
+  if(includeCabinet) html += `<tr><td>盤体・付帯部品・工賃 小計</td><td colspan="2">${yen(cabinetSubtotal)}</td></tr>`;
+  html += `<tr class="p-bold"><td>直接費 合計</td><td colspan="2">${yen(directSubtotal)}</td></tr>
+    <tr><td>諸経費（${num('in_overhead')}%）</td><td colspan="2">${yen(overhead)}</td></tr>
+    <tr><td>利益（${num('in_profit')}%）</td><td colspan="2">${yen(profit)}</td></tr>
+    <tr class="p-bold"><td>見積金額（税別）</td><td colspan="2">${yen(totalNoTax)}</td></tr>
+    <tr><td>消費税（${num('in_tax')}%）</td><td colspan="2">${yen(tax)}</td></tr>
+    <tr class="p-grand"><td>見積金額（税込）</td><td colspan="2">${yen(totalWithTax)}</td></tr>
+    </table></div>`;
+
+  html += `<div class="p-pagebreak"></div>`;
+  html += `<div class="p-detail"><h2>② 明細</h2>`;
+  html += buildDetailTable('■ 動力回路', motorLines, motorSubtotal, ['回路名(kW)','構成','金額']);
+  if(includeBasic) html += buildDetailTable('■ 基本回路（メインブレーカー・制御トランス・24Vパワーサプライ・CP）', basicLines, basicSubtotal);
+  if(includePLC) html += buildDetailTable('■ PLCユニット（シーケンサ）', plcLines, plcSubtotal);
+  if(includeEStop) html += buildDetailTable('■ 非常停止回路（簡易版）', estopLines, estopSubtotal);
+  if(includeAccessories) html += buildDetailTable('■ 盤内照明・コンセント', accLines, accessorySubtotal);
+  if(opLines.length) html += buildDetailTable('■ 運転回路・モニタ画面', opLines, opSubtotal);
+  if(includeCabinet) html += buildDetailTable('■ 盤体・付帯部品・工賃', cabLines, cabinetSubtotal);
+  html += `<p class="p-note">本書はNFB・MS・CP・トランス等の一般的な組合せを参考にした概算見積です。非常停止回路は簡易版（非常停止ボタン＋リレーによる単純遮断）を計上しており、安全カテゴリ3/4相当の安全回路が必要な場合は個別設計が必要です。実際の型式選定・遮断容量・短絡電流・ノイズ対策も同様に個別確認が必要です。</p>`;
+  html += `</div>`;
+
+  document.getElementById('printArea').innerHTML = html;
+
+  const fname = sanitizeFileName(projectName) + '_' + dateVal;
+  const oldTitle = document.title;
+  document.title = fname;
+  window.print();
+  setTimeout(()=>{ document.title = oldTitle; }, 800);
+}
+
+/* ===== イベント登録 ===== */
+document.getElementById('in_mainMargin').addEventListener('input', function(){
+  document.getElementById('mainMarginVal').textContent = this.value + '%';
+  calc();
+});
+['in_includeBasic','in_includeAuto','in_includeManual','in_includeMonitor','in_includeCabinet','in_includePLC','in_includeAccessories','in_includeCCLink','in_monitorSize','in_includeEStop'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', calc);
+});
+document.getElementById('in_includeMonitor').addEventListener('change', function(){
+  document.getElementById('monitorSizeField').style.opacity = this.checked ? '1' : '.4';
+});
+document.getElementById('monitorSizeField').style.opacity = document.getElementById('in_includeMonitor').checked ? '1' : '.4';
+document.body.addEventListener('input', function(e){
+  if(e.target.matches('input[type=number]') && !e.target.closest('.motor-row-card')){
+    calc();
+  }
+});
+
+/* ===== 初期化 ===== */
+document.getElementById('in_projectDate').value = new Date().toISOString().slice(0,10);
+renderMotorSelTable();
+renderMainBreakerTable();
+renderTransTable();
+renderBasicPriceTable();
+addMotorRow({type:'BC', kw:3.7, count:1});
+addMotorRow({type:'BC', kw:5.5, count:1});
+addMotorRow({type:'BE', kw:11, count:1});
+</script>
+</body>
+</html>
