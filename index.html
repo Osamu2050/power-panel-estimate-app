@@ -93,7 +93,7 @@
   .motor-row-card .rowhead select.typeSel{ flex:none; width:130px; padding:5px 6px; border:1px solid var(--border); border-radius:5px; font-size:12px; font-weight:600; color:var(--navy); background:#fff; }
   .motor-row-card .rowhead input[type=text]{ flex:1; min-width:0; font-weight:600; border:none; background:transparent; font-size:13.5px; padding:2px 4px; }
   .motor-row-card .rowhead input[type=text]:focus{ outline:1px solid var(--accent); background:#fff; }
-  .motor-row-card .sel-line{ display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:8px; }
+  .motor-row-card .sel-line{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px 8px; }
   .motor-row-card .sel-line .f label{ font-size:11px; color:var(--muted); display:block; margin-bottom:2px;}
   .motor-row-card select, .motor-row-card input[type=number]{
     width:100%; padding:6px 7px; border:1px solid var(--border); border-radius:5px; font-size:12.5px;
@@ -165,6 +165,21 @@
       </div>
 
       <div class="card">
+        <h2>案件の保存・呼び出し</h2>
+        <div class="field">
+          <label>保存済み案件</label>
+          <select id="projectSelect"></select>
+        </div>
+        <div class="footer-actions no-print">
+          <button onclick="saveProjectAsNew()">💾 新規保存</button>
+          <button class="secondary" onclick="loadSelectedProject()">📂 選択案件を読込</button>
+          <button class="secondary" onclick="overwriteSelectedProject()">🔄 選択案件に上書き保存</button>
+          <button class="danger" onclick="deleteSelectedProject()">🗑 選択案件を削除</button>
+        </div>
+        <div class="hint">複数のタスク（案件）の検討経過を、それぞれ保存・一覧から選択して呼び出せます。保存名は「工事名称」欄の内容を使用します（未入力の場合は保存日時が名前になります）。</div>
+      </div>
+
+      <div class="card">
         <h2>① 動力回路入力（電動機） <span class="badge">STEP 1</span></h2>
         <div id="motorRows"></div>
         <div class="footer-actions no-print">
@@ -172,7 +187,9 @@
         </div>
         <div class="note blue" style="margin-top:12px;">
           電動機kWを選ぶと、下記②の選定表に基づきNFB・MSを自動選定します。個数は同一仕様の電動機の台数（同一NFB/MSを台数分計上）です。<br>
-          装置種別　BC：コンベア／BE：バケットエレベータ／OC：振動コンベア／EC：エプロンコンベア／SB：サンドビン（種別を選ぶと回路名が自動で連番になります）
+          装置種別　BC：コンベア／BE：バケットエレベータ／OC：振動コンベア／EC：エプロンコンベア／SB：サンドビン（種別を選ぶと回路名が自動で連番になります）<br>
+          配線長さ(m)は、下部④で「配線工事費用を含める」をONにした場合に、配線材料費・労務費の算出に使用します（OFFの場合は入力しても集計されません＝動力盤製作のみの見積）。<br>
+          INV(インバータ)使用をONにすると、その回路はMS費用を計上せず、NFB＋INVユニット本体（kW別単価は下記②の表）＋盤製作追加費用（下記⑧の表）を計上します。
         </div>
       </div>
 
@@ -251,6 +268,11 @@
             <input type="number" id="in_outletCount" value="1" min="0" step="1">
           </div>
         </div>
+        <div class="toggle-row" style="margin-top:4px;">
+          <input type="checkbox" id="in_includeWiring">
+          <label for="in_includeWiring">配線工事費用を含める（配線材料費＋労務費。①各回路の配線長さから算出）</label>
+        </div>
+        <div class="hint" style="margin-left:24px;">OFF＝動力盤製作のみの見積、ON＝現地配線工事費を含めた見積になります。①の各回路で配線長さ(m)を入力し、下記⑪でケーブル単価・労務単価を確認・編集してください。</div>
       </div>
 
       <div class="card">
@@ -277,11 +299,10 @@
           本ツールはNFB・MS・CP・トランス等の一般的な組合せを参考にした<b>概算見積</b>です。非常停止回路は簡易版（非常停止ボタン＋リレーによる単純遮断）を計上していますが、安全カテゴリ3/4相当の安全回路（安全リレーユニット・二重化監視等）が必要な場合は個別設計が必ず必要です。実際の型式選定・遮断容量・短絡電流・ノイズ対策も同様に個別確認が必要です。単価・選定表はすべて右側の設定欄で編集できます。
         </div>
         <div class="footer-actions no-print">
-          <button onclick="saveData()">💾 保存</button>
-          <button class="secondary" onclick="loadData()">📂 読込</button>
           <button class="secondary" onclick="doPrint()">🖨 見積書を印刷/PDF保存（最大2枚）</button>
-          <button class="secondary" onclick="clearAll()">🗑 クリア</button>
+          <button class="secondary" onclick="clearAll()">🗑 入力内容をクリア</button>
         </div>
+        <div class="hint">保存・読込は上部「案件の保存・呼び出し」で行います（複数案件を名前を付けて保存・選択呼出しできます）。</div>
       </div>
     </div>
 
@@ -300,11 +321,11 @@
         <details open>
         <summary>電動機kW別 選定表・単価を編集する</summary>
         <table class="price-table" id="motorSelTable">
-          <thead><tr><th>電動機kW</th><th>参考FLC(A)</th><th>NFB定格(A)</th><th>NFB単価(税別円)</th><th>MS AC-3定格(A)</th><th>MS単価(税別円)<div class="model">サーマル込み</div></th></tr></thead>
+          <thead><tr><th>電動機kW</th><th>参考FLC(A)</th><th>NFB定格(A)</th><th>NFB単価(税別円)</th><th>MS AC-3定格(A)</th><th>MS単価(税別円)<div class="model">サーマル込み</div></th><th>参考ケーブルサイズ(mm²)</th><th>ケーブル単価(円/m)<div class="model">3心・参考値</div></th><th>INVユニット単価(円)<div class="model">INV使用時、MS省略</div></th></tr></thead>
           <tbody id="motorSelBody"></tbody>
         </table>
         <div class="note">NFB・MSは一般的な組合せ例を基にした参考選定です。始動方式（Y-Δ、インバータ等）や周囲温度・盤内温度上昇により変わるため、実際の型式は必ず個別に確認してください。</div>
-        <div class="note blue">MS（電磁開閉器）は電磁接触器とサーマルリレー（熱動継電器）が一体になった単価としています。そのため、電動機の過負荷保護（サーマルトリップ機能）は各回路のMS単価にすでに含まれています。</div>
+        <div class="note blue">MS（電磁開閉器）は電磁接触器とサーマルリレー（熱動継電器）が一体になった単価としています。そのため、電動機の過負荷保護（サーマルトリップ機能）は各回路のMS単価にすでに含まれています。①でINV(インバータ)使用をONにした回路は、インバータ自体に過負荷保護機能があるためMS費用は計上せず、NFB＋INVユニット単価（上表）＋盤製作追加費用（⑧の表）を計上します。</div>
         </details>
       </div>
 
@@ -364,6 +385,18 @@
         </table>
       </div>
 
+      <div class="card" id="wiringCard">
+        <h2>⑪ 配線工事 単価設定（編集可能）</h2>
+        <table class="price-table">
+          <thead><tr><th>項目</th><th>基準</th><th>単価(税別,円)</th></tr></thead>
+          <tbody>
+            <tr><td class="name">配線敷設・結線労務費<div class="model">動力ケーブルの敷設・端子接続</div></td><td>円/m</td><td><input type="number" id="p_wire_labor_perm" value="300"></td></tr>
+            <tr><td class="name">端末処理費<div class="model">圧着端子・端末絶縁処理等、1回路あたり</div></td><td>円/回路</td><td><input type="number" id="p_wire_term" value="1500"></td></tr>
+          </tbody>
+        </table>
+        <div class="hint">ケーブル単価（材料費）は上記②「NFB・MS 自動選定表」内の「ケーブル単価(円/m)」欄で編集できます。配線工事費用の算出には①動力回路入力の「配線長さ(m)」を使用します。</div>
+      </div>
+
     </div>
   </div>
 </div>
@@ -374,26 +407,32 @@
 <script>
 /* ===== 定数：電動機kW別 NFB/MS 参考選定表 ===== */
 const MOTOR_SEL_DEFAULT = [
-  {kw:0.2,  flc:1.4,  nfb:15,  ms:12},
-  {kw:0.4,  flc:2.5,  nfb:15,  ms:12},
-  {kw:0.75, flc:3.5,  nfb:15,  ms:12},
-  {kw:1.5,  flc:6.5,  nfb:20,  ms:12},
-  {kw:2.2,  flc:9.0,  nfb:20,  ms:18},
-  {kw:3.7,  flc:14.5, nfb:30,  ms:18},
-  {kw:5.5,  flc:19.5, nfb:30,  ms:26},
-  {kw:7.5,  flc:26,   nfb:40,  ms:35},
-  {kw:11,   flc:38,   nfb:50,  ms:50},
-  {kw:15,   flc:51,   nfb:60,  ms:65},
-  {kw:18.5, flc:62,   nfb:75,  ms:80},
-  {kw:22,   flc:74,   nfb:100, ms:100},
-  {kw:30,   flc:98,   nfb:125, ms:125},
-  {kw:37,   flc:118,  nfb:150, ms:150},
-  {kw:45,   flc:145,  nfb:175, ms:180},
-  {kw:55,   flc:176,  nfb:225, ms:220},
-  {kw:75,   flc:232,  nfb:300, ms:260},
+  {kw:0.2,  flc:1.4,  nfb:15,  ms:12,  wire:2},
+  {kw:0.4,  flc:2.5,  nfb:15,  ms:12,  wire:2},
+  {kw:0.75, flc:3.5,  nfb:15,  ms:12,  wire:2},
+  {kw:1.5,  flc:6.5,  nfb:20,  ms:12,  wire:2},
+  {kw:2.2,  flc:9.0,  nfb:20,  ms:18,  wire:2},
+  {kw:3.7,  flc:14.5, nfb:30,  ms:18,  wire:3.5},
+  {kw:5.5,  flc:19.5, nfb:30,  ms:26,  wire:3.5},
+  {kw:7.5,  flc:26,   nfb:40,  ms:35,  wire:5.5},
+  {kw:11,   flc:38,   nfb:50,  ms:50,  wire:8},
+  {kw:15,   flc:51,   nfb:60,  ms:65,  wire:14},
+  {kw:18.5, flc:62,   nfb:75,  ms:80,  wire:14},
+  {kw:22,   flc:74,   nfb:100, ms:100, wire:22},
+  {kw:30,   flc:98,   nfb:125, ms:125, wire:22},
+  {kw:37,   flc:118,  nfb:150, ms:150, wire:38},
+  {kw:45,   flc:145,  nfb:175, ms:180, wire:38},
+  {kw:55,   flc:176,  nfb:225, ms:220, wire:60},
+  {kw:75,   flc:232,  nfb:300, ms:260, wire:60},
 ];
 const NFB_PRICE_DEFAULT = {15:3500,20:3800,30:4200,40:5500,50:6500,60:8000,75:11000,100:15000,125:22000,150:28000,175:35000,225:48000,300:65000};
 const MS_PRICE_DEFAULT  = {12:4500,18:5200,26:6800,35:9000,50:13000,65:17000,80:22000,100:28000,125:38000,150:48000,180:62000,220:82000,260:110000};
+const WIRE_PRICE_DEFAULT = {2:220, 3.5:330, 5.5:480, 8:650, 14:950, 22:1450, 38:2300, 60:3600};
+const INV_PRICE_DEFAULT = {
+  0.2:35000, 0.4:38000, 0.75:42000, 1.5:48000, 2.2:55000, 3.7:68000, 5.5:85000,
+  7.5:105000, 11:140000, 15:175000, 18.5:210000, 22:250000, 30:320000, 37:390000,
+  45:470000, 55:580000, 75:750000,
+};
 const MAIN_BREAKER_RATINGS = [30,40,50,60,75,100,125,150,175,225,300,400,500,600];
 const MAIN_BREAKER_PRICE_DEFAULT = {30:5200,40:6800,50:8000,60:9800,75:13500,100:18000,125:26000,150:33000,175:41000,225:56000,300:76000,400:110000,500:150000,600:190000};
 const TRANS_RATINGS = [100,200,300,500,750,1000,1500,2000,3000];
@@ -408,6 +447,7 @@ const EQUIPMENT_TYPES = [
 ];
 
 const STORAGE_KEY = 'powerPanelEstimateApp_v1';
+const PROJECTS_KEY = 'powerPanelEstimateApp_projects_v1';
 
 let motorRows = [];
 let rowSeq = 1;
@@ -428,6 +468,9 @@ function renderMotorSelTable(){
       <td><input type="number" id="p_nfb_${row.nfb}" value="${NFB_PRICE_DEFAULT[row.nfb]}"></td>
       <td><input type="number" id="sel_ms_${row.kw}" value="${row.ms}" style="width:65px;"></td>
       <td><input type="number" id="p_ms_${row.ms}" value="${MS_PRICE_DEFAULT[row.ms]}"></td>
+      <td><input type="number" id="sel_wire_${row.kw}" value="${row.wire}" step="0.1" style="width:65px;"></td>
+      <td><input type="number" id="p_wire_${row.wire}" value="${WIRE_PRICE_DEFAULT[row.wire]}"></td>
+      <td><input type="number" id="p_inv_${row.kw}" value="${INV_PRICE_DEFAULT[row.kw]}"></td>
     `;
     tbody.appendChild(tr);
   });
@@ -469,6 +512,7 @@ function renderBasicPriceTable(){
     <tr><td class="name">コンセント(2P)</td><td>個</td><td><input type="number" id="p_outlet" value="2000"></td></tr>
     <tr><td class="name">非常停止ボタン<div class="model">1a1b接点、動力回路数に連動</div></td><td>個</td><td><input type="number" id="p_estop_button" value="3200"></td></tr>
     <tr><td class="name">非常停止回路用リレー（補助リレー）</td><td>1点</td><td><input type="number" id="p_estop_relay" value="2200"></td></tr>
+    <tr><td class="name">盤製作 追加費用（INV設置1台あたり）<div class="model">冷却・ノイズ対策・配線スペース等</div></td><td>円/台</td><td><input type="number" id="p_inv_panel_extra" value="15000"></td></tr>
   `;
 }
 
@@ -491,7 +535,7 @@ function addMotorRow(data){
   let name, autoName;
   if(data.name){ name = data.name; autoName = false; }
   else { name = type + '-' + nextNumberForType(type); autoName = true; }
-  const row = { id, type, name, kw: data.kw!==undefined?data.kw:3.7, count: data.count!==undefined?data.count:1, autoName };
+  const row = { id, type, name, kw: data.kw!==undefined?data.kw:3.7, count: data.count!==undefined?data.count:1, wireLen: data.wireLen!==undefined?data.wireLen:20, inv: data.inv!==undefined?data.inv:false, autoName };
   motorRows.push(row);
   renderMotorRows();
 }
@@ -511,51 +555,97 @@ function renderMotorRows(){
   motorRows.forEach(row=>{
     const div = document.createElement('div');
     div.className = 'motor-row-card';
+    div.setAttribute('data-row-id', row.id);
     div.innerHTML = `
       <div class="rowhead">
-        <select class="typeSel" onchange="updateMotorField('${row.id}','type',this.value)">${equipmentTypeOptions(row.type)}</select>
-        <input type="text" value="${row.name}" oninput="updateMotorField('${row.id}','name',this.value)">
+        <select class="typeSel" name="type_${row.id}" autocomplete="off" onchange="updateMotorField('${row.id}','type',this.value)">${equipmentTypeOptions(row.type)}</select>
+        <input type="text" class="nameInput" name="name_${row.id}" autocomplete="off" value="${row.name}" oninput="updateMotorField('${row.id}','name',this.value)">
+        <button class="secondary no-print" style="padding:4px 8px; font-size:11px;" title="種別に応じた自動採番の名称に戻す" onclick="resetRowName('${row.id}')">🔄</button>
         <button class="danger no-print" onclick="removeMotorRow('${row.id}')">× 削除</button>
       </div>
       <div class="sel-line">
-        <div class="f"><label>電動機容量</label><select onchange="updateMotorField('${row.id}','kw',this.value)">${motorKwOptions(row.kw)}</select></div>
-        <div class="f"><label>台数(個数)</label><input type="number" min="1" step="1" value="${row.count}" oninput="updateMotorField('${row.id}','count',this.value)"></div>
+        <div class="f"><label>電動機容量</label><select class="kwSel" name="kw_${row.id}" autocomplete="off" onchange="updateMotorField('${row.id}','kw',this.value)">${motorKwOptions(row.kw)}</select></div>
+        <div class="f"><label>台数(個数)</label><input type="number" name="count_${row.id}" autocomplete="off" min="1" step="1" value="${row.count}" oninput="updateMotorField('${row.id}','count',this.value)"></div>
+        <div class="f"><label>配線長さ(m)</label><input type="number" name="wireLen_${row.id}" autocomplete="off" min="0" step="1" value="${row.wireLen}" oninput="updateMotorField('${row.id}','wireLen',this.value)"></div>
         <div class="f autosel-nfb"><label>自動選定 NFB</label><div class="autosel"></div></div>
         <div class="f autosel-ms"><label>自動選定 MS</label><div class="autosel"></div></div>
+        <div class="f autosel-cable"><label>自動選定 ケーブル</label><div class="autosel"></div></div>
+      </div>
+      <div class="toggle-row" style="margin:8px 0 0; font-size:12px;">
+        <input type="checkbox" class="invChk" name="inv_${row.id}" autocomplete="off" ${row.inv?'checked':''} onchange="updateMotorField('${row.id}','inv',this.checked)">
+        <label style="font-size:12px; color:var(--muted); margin:0;">INV(インバータ)使用（ON時はMS費用を計上せず、NFB＋INVユニット本体＋盤製作追加費用を計上）</label>
       </div>
     `;
     wrap.appendChild(div);
-    const sel = MOTOR_SEL_DEFAULT.find(m=>String(m.kw)===String(row.kw));
-    if(sel){
-      div.querySelector('.autosel-nfb .autosel').textContent = 'NFB ' + sel.nfb + 'A';
-      div.querySelector('.autosel-ms .autosel').textContent = 'MS ' + sel.ms + 'A級';
-    }
+    applyAutoselDisplay(div, row);
   });
   calc();
+}
+function applyAutoselDisplay(card, row){
+  const sel = MOTOR_SEL_DEFAULT.find(m=>String(m.kw)===String(row.kw));
+  if(!sel) return;
+  card.querySelector('.autosel-nfb .autosel').textContent = 'NFB ' + sel.nfb + 'A';
+  card.querySelector('.autosel-ms .autosel').textContent = row.inv ? 'MS省略（INV使用）' : ('MS ' + sel.ms + 'A級');
+  card.querySelector('.autosel-cable .autosel').textContent = 'ケーブル ' + sel.wire + 'mm²';
+}
+/* 行データの変更を、リスト全体を作り直さずに該当カードだけへ反映する。
+   （リスト全体をinnerHTMLで作り直すと、操作中のセレクト要素自体を巻き込んで
+   別行の表示が入れ替わって見える不具合が起きうるため、対象カードのみ更新する） */
+function syncMotorRowCard(row){
+  const card = document.querySelector('.motor-row-card[data-row-id="'+row.id+'"]');
+  if(!card){ renderMotorRows(); return; }
+  const typeSel = card.querySelector('select.typeSel');
+  if(typeSel){ typeSel.value = row.type; typeSel.setAttribute('value', row.type); }
+  const nameInput = card.querySelector('.nameInput');
+  if(nameInput){ nameInput.value = row.name; nameInput.setAttribute('value', row.name); }
+  const kwSel = card.querySelector('select.kwSel');
+  if(kwSel){ kwSel.value = row.kw; kwSel.setAttribute('value', row.kw); }
+  const invChk = card.querySelector('.invChk');
+  if(invChk) invChk.checked = !!row.inv;
+  applyAutoselDisplay(card, row);
 }
 function updateMotorField(id, field, value){
   const row = motorRows.find(r=>r.id===id);
   if(!row) return;
   if(field==='name'){ row.name = value; row.autoName = false; }
   if(field==='type'){
+    const oldType = row.type;
+    // 現在の名前が「旧種別コード-数字」の形（自動採番パターン）に一致する場合も、
+    // autoNameフラグの状態に関わらず新しい種別で再採番する（フラグの取りこぼしに対する保険）
+    const looksAutoForOldType = new RegExp('^'+oldType+'-\\d+$').test(row.name||'');
     row.type = value;
-    if(row.autoName){
+    if(row.autoName || looksAutoForOldType){
       row.name = value + '-' + nextNumberForType(value, row.id);
+      row.autoName = true;
     }
   }
   if(field==='kw') row.kw = parseFloat(value);
   if(field==='count') row.count = parseInt(value)||1;
-  renderMotorRows();
+  if(field==='wireLen') row.wireLen = parseFloat(value)||0;
+  if(field==='inv') row.inv = !!value;
+  syncMotorRowCard(row);
+  calc();
+}
+function resetRowName(id){
+  const row = motorRows.find(r=>r.id===id);
+  if(!row) return;
+  row.autoName = true;
+  row.name = row.type + '-' + nextNumberForType(row.type, row.id);
+  syncMotorRowCard(row);
+  calc();
 }
 
 /* ===== 選定ヘルパー ===== */
 function currentSelForKw(kw){
   const nfb = num('sel_nfb_'+kw);
   const ms = num('sel_ms_'+kw);
-  return { nfb, ms };
+  const wire = num('sel_wire_'+kw);
+  return { nfb, ms, wire };
 }
 function nfbPrice(rating){ return num('p_nfb_'+rating); }
 function msPrice(rating){ return num('p_ms_'+rating); }
+function wirePrice(size){ return num('p_wire_'+size); }
+function invPrice(kw){ return num('p_inv_'+kw); }
 
 function pickStandard(list, need){
   for(const r of list){ if(r>=need) return r; }
@@ -577,12 +667,22 @@ function calc(){
     totalFLC += flc * m.count;
     circuitCount += 1;
     const pNfb = nfbPrice(sel.nfb);
-    const pMs = msPrice(sel.ms);
     const nfbAmount = pNfb * m.count;
-    const msAmount = pMs * m.count;
-    motorSubtotal += nfbAmount + msAmount;
     rows.push([m.name+'　NFB '+sel.nfb+'A（'+m.kw+'kW用）', m.count+'台', yen(pNfb), yen(nfbAmount)]);
-    rows.push([m.name+'　MS '+sel.ms+'A級（'+m.kw+'kW用、サーマル込み）', m.count+'台', yen(pMs), yen(msAmount)]);
+    if(m.inv){
+      const pInv = invPrice(m.kw);
+      const invAmount = pInv * m.count;
+      const panelExtra = num('p_inv_panel_extra');
+      const panelExtraAmount = panelExtra * m.count;
+      motorSubtotal += nfbAmount + invAmount + panelExtraAmount;
+      rows.push([m.name+'　INVユニット（'+m.kw+'kW用、MS省略）', m.count+'台', yen(pInv), yen(invAmount)]);
+      rows.push([m.name+'　盤製作追加費用（INV設置分）', m.count+'台', yen(panelExtra), yen(panelExtraAmount)]);
+    } else {
+      const pMs = msPrice(sel.ms);
+      const msAmount = pMs * m.count;
+      motorSubtotal += nfbAmount + msAmount;
+      rows.push([m.name+'　MS '+sel.ms+'A級（'+m.kw+'kW用、サーマル込み）', m.count+'台', yen(pMs), yen(msAmount)]);
+    }
   });
   rows.push(['<b>小計（動力回路）</b>','','','<b>'+yen(motorSubtotal)+'</b>', 'section']);
 
@@ -679,6 +779,29 @@ function calc(){
     rows.push(['<b>小計（盤内照明・コンセント）</b>','','','<b>'+yen(accessorySubtotal)+'</b>', 'section']);
   }
 
+  /* 配線工事（材料費・労務費） */
+  let wiringSubtotal = 0;
+  const includeWiring = document.getElementById('in_includeWiring').checked;
+  if(includeWiring){
+    rows.push(['<b>■ 配線工事（材料費・労務費）</b>','','','']);
+    let wireMaterialSubtotal = 0, wireLaborSubtotal = 0;
+    const laborPerM = num('p_wire_labor_perm');
+    const termCost = num('p_wire_term');
+    motorRows.forEach(m=>{
+      const sel = currentSelForKw(m.kw);
+      const wPrice = wirePrice(sel.wire);
+      const len = m.wireLen || 0;
+      const matAmount = wPrice * len * m.count;
+      wireMaterialSubtotal += matAmount;
+      const laborAmount = (laborPerM*len + termCost) * m.count;
+      wireLaborSubtotal += laborAmount;
+      rows.push([m.name+'　配線材料（'+sel.wire+'mm²×'+len+'m）', m.count+'式', yen(wPrice*len), yen(matAmount)]);
+      rows.push([m.name+'　配線労務（敷設・結線＋端末処理）', m.count+'式', yen(laborPerM*len+termCost), yen(laborAmount)]);
+    });
+    wiringSubtotal = wireMaterialSubtotal + wireLaborSubtotal;
+    rows.push(['<b>小計（配線工事：材料費 '+yen(wireMaterialSubtotal)+'／労務費 '+yen(wireLaborSubtotal)+'）</b>','','','<b>'+yen(wiringSubtotal)+'</b>', 'section']);
+  }
+
   /* 運転回路・モニタ */
   let opSubtotal = 0;
   const includeAuto = document.getElementById('in_includeAuto').checked;
@@ -752,7 +875,7 @@ function calc(){
     rows.push(['<b>小計（盤体・付帯・工賃）</b>','','','<b>'+yen(cabinetSubtotal)+'</b>','section']);
   }
 
-  const directSubtotal = motorSubtotal + basicSubtotal + plcSubtotal + estopSubtotal + accessorySubtotal + opSubtotal + cabinetSubtotal;
+  const directSubtotal = motorSubtotal + basicSubtotal + plcSubtotal + estopSubtotal + accessorySubtotal + wiringSubtotal + opSubtotal + cabinetSubtotal;
   const overheadRate = num('in_overhead')/100;
   const profitRate = num('in_profit')/100;
   const taxRate = num('in_tax')/100;
@@ -807,6 +930,7 @@ function collectState(){
     in_includeAccessories: document.getElementById('in_includeAccessories').checked,
     in_lightCount: document.getElementById('in_lightCount').value,
     in_outletCount: document.getElementById('in_outletCount').value,
+    in_includeWiring: document.getElementById('in_includeWiring').checked,
     in_overhead: document.getElementById('in_overhead').value,
     in_profit: document.getElementById('in_profit').value,
     in_tax: document.getElementById('in_tax').value,
@@ -818,15 +942,9 @@ function showToast(msg){
   t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'), 1800);
 }
-function saveData(){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(collectState()));
-  showToast('✅ 保存しました');
-}
-function loadData(){
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if(!raw){ showToast('保存データがありません'); return; }
-  const state = JSON.parse(raw);
-  motorRows = state.motorRows || [];
+function applyState(state){
+  state = state || {};
+  motorRows = (state.motorRows || []).map(r=>({ ...r, wireLen: r.wireLen!==undefined ? r.wireLen : 20, inv: r.inv!==undefined ? r.inv : false }));
   document.getElementById('in_projectName').value = state.in_projectName ?? '';
   document.getElementById('in_projectDate').value = state.in_projectDate ?? new Date().toISOString().slice(0,10);
   document.getElementById('in_client').value = state.in_client ?? '';
@@ -846,17 +964,100 @@ function loadData(){
   document.getElementById('in_includeAccessories').checked = state.in_includeAccessories ?? true;
   document.getElementById('in_lightCount').value = state.in_lightCount ?? 1;
   document.getElementById('in_outletCount').value = state.in_outletCount ?? 1;
+  document.getElementById('in_includeWiring').checked = state.in_includeWiring ?? false;
   document.getElementById('in_overhead').value = state.in_overhead ?? 10;
   document.getElementById('in_profit').value = state.in_profit ?? 15;
   document.getElementById('in_tax').value = state.in_tax ?? 10;
   renderMotorRows();
-  showToast('📂 読み込みました');
 }
 function clearAll(){
   if(!confirm('入力内容をすべてクリアします。よろしいですか？')) return;
   motorRows = [];
   addMotorRow({type:'BC', kw:3.7, count:1});
   showToast('クリアしました');
+}
+
+/* ===== 複数案件の保存・選択・読出し ===== */
+function loadProjectsMap(){
+  try{
+    const raw = localStorage.getItem(PROJECTS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  }catch(e){ return {}; }
+}
+function saveProjectsMap(map){
+  localStorage.setItem(PROJECTS_KEY, JSON.stringify(map));
+}
+function currentProjectName(){
+  const n = document.getElementById('in_projectName').value.trim();
+  if(n) return n;
+  return '無題案件_' + new Date().toLocaleString('ja-JP');
+}
+function refreshProjectSelect(selectId){
+  const map = loadProjectsMap();
+  const sel = document.getElementById('projectSelect');
+  const prevVal = selectId || sel.value;
+  const entries = Object.entries(map).sort((a,b)=> (b[1].savedAt||'').localeCompare(a[1].savedAt||''));
+  sel.innerHTML = entries.length
+    ? entries.map(([id,p])=>`<option value="${id}">${escHtml(p.name)}（${escHtml(p.savedAt)}）</option>`).join('')
+    : '<option value="">（保存済み案件なし）</option>';
+  if(prevVal && map[prevVal]) sel.value = prevVal;
+}
+function escHtml(s){
+  return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function saveProjectAsNew(){
+  const map = loadProjectsMap();
+  const id = 'p' + Date.now();
+  const name = currentProjectName();
+  const savedAt = new Date().toLocaleString('ja-JP');
+  map[id] = { name, savedAt, state: collectState() };
+  saveProjectsMap(map);
+  refreshProjectSelect(id);
+  showToast('💾「'+name+'」として新規保存しました');
+}
+function overwriteSelectedProject(){
+  const sel = document.getElementById('projectSelect');
+  const id = sel.value;
+  const map = loadProjectsMap();
+  if(!id || !map[id]){ showToast('上書き保存する案件を選択してください'); return; }
+  map[id].name = currentProjectName();
+  map[id].savedAt = new Date().toLocaleString('ja-JP');
+  map[id].state = collectState();
+  saveProjectsMap(map);
+  refreshProjectSelect(id);
+  showToast('🔄 上書き保存しました');
+}
+function loadSelectedProject(){
+  const sel = document.getElementById('projectSelect');
+  const id = sel.value;
+  const map = loadProjectsMap();
+  const proj = map[id];
+  if(!id || !proj){ showToast('読込む案件を選択してください'); return; }
+  applyState(proj.state);
+  showToast('📂「'+proj.name+'」を読み込みました');
+}
+function deleteSelectedProject(){
+  const sel = document.getElementById('projectSelect');
+  const id = sel.value;
+  const map = loadProjectsMap();
+  if(!id || !map[id]){ showToast('削除する案件を選択してください'); return; }
+  if(!confirm('「'+map[id].name+'」を削除します。よろしいですか？')) return;
+  delete map[id];
+  saveProjectsMap(map);
+  refreshProjectSelect();
+  showToast('🗑 削除しました');
+}
+function migrateLegacyStorage(){
+  const map = loadProjectsMap();
+  if(Object.keys(map).length) return;
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw) return;
+  try{
+    const state = JSON.parse(raw);
+    const id = 'p' + Date.now();
+    map[id] = { name: state.in_projectName || '以前の保存データ', savedAt: new Date().toLocaleString('ja-JP'), state };
+    saveProjectsMap(map);
+  }catch(e){ /* ignore malformed legacy data */ }
 }
 
 /* ===== 印刷用 見積書（サマリー＋明細を分離、最大2枚想定） ===== */
@@ -888,10 +1089,18 @@ function doPrint(){
     const flc = flcRow ? flcRow.flc : 0;
     totalFLC += flc*m.count;
     circuitCount += 1;
-    const pNfb = nfbPrice(sel.nfb), pMs = msPrice(sel.ms);
-    const amount = (pNfb+pMs)*m.count;
-    motorSubtotal += amount;
-    motorLines.push([esc(m.name)+'（'+m.kw+'kW）', m.count+'台　NFB'+sel.nfb+'A+MS'+sel.ms+'A級(サーマル込み)', yen(amount)]);
+    const pNfb = nfbPrice(sel.nfb);
+    if(m.inv){
+      const pInv = invPrice(m.kw), panelExtra = num('p_inv_panel_extra');
+      const amount = (pNfb+pInv+panelExtra)*m.count;
+      motorSubtotal += amount;
+      motorLines.push([esc(m.name)+'（'+m.kw+'kW）', m.count+'台　NFB'+sel.nfb+'A+INVユニット+盤製作追加費用(MS省略)', yen(amount)]);
+    } else {
+      const pMs = msPrice(sel.ms);
+      const amount = (pNfb+pMs)*m.count;
+      motorSubtotal += amount;
+      motorLines.push([esc(m.name)+'（'+m.kw+'kW）', m.count+'台　NFB'+sel.nfb+'A+MS'+sel.ms+'A級(サーマル込み)', yen(amount)]);
+    }
   });
 
   let basicLines = [], basicSubtotal = 0, mainRating = 0, transRating = 0;
@@ -958,6 +1167,25 @@ function doPrint(){
     accLines.push(['コンセント(2P)', outletCount+'個', yen(outletAmt)]);
   }
 
+  let wiringLines = [], wiringSubtotal = 0;
+  const includeWiring = document.getElementById('in_includeWiring').checked;
+  if(includeWiring){
+    let wireMaterialSubtotal = 0, wireLaborSubtotal = 0;
+    const laborPerM = num('p_wire_labor_perm'), termCost = num('p_wire_term');
+    motorRows.forEach(m=>{
+      const sel = currentSelForKw(m.kw);
+      const wPrice = wirePrice(sel.wire);
+      const len = m.wireLen || 0;
+      const matAmount = wPrice*len*m.count;
+      wireMaterialSubtotal += matAmount;
+      const laborAmount = (laborPerM*len + termCost)*m.count;
+      wireLaborSubtotal += laborAmount;
+      wiringLines.push([esc(m.name)+'　配線材料（'+sel.wire+'mm²×'+len+'m）', m.count+'式', yen(matAmount)]);
+      wiringLines.push([esc(m.name)+'　配線労務（敷設・結線＋端末処理）', m.count+'式', yen(laborAmount)]);
+    });
+    wiringSubtotal = wireMaterialSubtotal + wireLaborSubtotal;
+  }
+
   let opLines = [], opSubtotal = 0;
   const includeManual = document.getElementById('in_includeManual').checked;
   if(autoOn){
@@ -1001,7 +1229,7 @@ function doPrint(){
     cabLines.push(['配線・組立工賃', laborDays.toFixed(1)+'人工', yen(laborAmt)]);
   }
 
-  const directSubtotal = motorSubtotal + basicSubtotal + plcSubtotal + estopSubtotal + accessorySubtotal + opSubtotal + cabinetSubtotal;
+  const directSubtotal = motorSubtotal + basicSubtotal + plcSubtotal + estopSubtotal + accessorySubtotal + wiringSubtotal + opSubtotal + cabinetSubtotal;
   const overheadRate = num('in_overhead')/100, profitRate = num('in_profit')/100, taxRate = num('in_tax')/100;
   const overhead = directSubtotal*overheadRate;
   const afterOverhead = directSubtotal+overhead;
@@ -1022,6 +1250,7 @@ function doPrint(){
   if(includePLC) html += `<tr><td>PLCユニット（シーケンサ） 小計</td><td colspan="2">${yen(plcSubtotal)}</td></tr>`;
   if(includeEStop) html += `<tr><td>非常停止回路（簡易版） 小計</td><td colspan="2">${yen(estopSubtotal)}</td></tr>`;
   if(includeAccessories) html += `<tr><td>盤内照明・コンセント 小計</td><td colspan="2">${yen(accessorySubtotal)}</td></tr>`;
+  if(includeWiring) html += `<tr><td>配線工事（材料費＋労務費） 小計</td><td colspan="2">${yen(wiringSubtotal)}</td></tr>`;
   if(opLines.length) html += `<tr><td>運転回路・モニタ画面 小計</td><td colspan="2">${yen(opSubtotal)}</td></tr>`;
   if(includeCabinet) html += `<tr><td>盤体・付帯部品・工賃 小計</td><td colspan="2">${yen(cabinetSubtotal)}</td></tr>`;
   html += `<tr class="p-bold"><td>直接費 合計</td><td colspan="2">${yen(directSubtotal)}</td></tr>
@@ -1039,9 +1268,10 @@ function doPrint(){
   if(includePLC) html += buildDetailTable('■ PLCユニット（シーケンサ）', plcLines, plcSubtotal);
   if(includeEStop) html += buildDetailTable('■ 非常停止回路（簡易版）', estopLines, estopSubtotal);
   if(includeAccessories) html += buildDetailTable('■ 盤内照明・コンセント', accLines, accessorySubtotal);
+  if(includeWiring) html += buildDetailTable('■ 配線工事（材料費・労務費）', wiringLines, wiringSubtotal);
   if(opLines.length) html += buildDetailTable('■ 運転回路・モニタ画面', opLines, opSubtotal);
   if(includeCabinet) html += buildDetailTable('■ 盤体・付帯部品・工賃', cabLines, cabinetSubtotal);
-  html += `<p class="p-note">本書はNFB・MS・CP・トランス等の一般的な組合せを参考にした概算見積です。非常停止回路は簡易版（非常停止ボタン＋リレーによる単純遮断）を計上しており、安全カテゴリ3/4相当の安全回路が必要な場合は個別設計が必要です。実際の型式選定・遮断容量・短絡電流・ノイズ対策も同様に個別確認が必要です。</p>`;
+  html += `<p class="p-note">本書はNFB・MS・CP・トランス等の一般的な組合せを参考にした概算見積です。非常停止回路は簡易版（非常停止ボタン＋リレーによる単純遮断）を計上しており、安全カテゴリ3/4相当の安全回路が必要な場合は個別設計が必要です。実際の型式選定・遮断容量・短絡電流・ノイズ対策も同様に個別確認が必要です。INV(インバータ)使用回路はMS費用を計上せず、NFB＋INVユニット本体＋盤製作追加費用（冷却・ノイズ対策・配線スペース等）を計上しています。</p>`;
   html += `</div>`;
 
   document.getElementById('printArea').innerHTML = html;
@@ -1058,7 +1288,7 @@ document.getElementById('in_mainMargin').addEventListener('input', function(){
   document.getElementById('mainMarginVal').textContent = this.value + '%';
   calc();
 });
-['in_includeBasic','in_includeAuto','in_includeManual','in_includeMonitor','in_includeCabinet','in_includePLC','in_includeAccessories','in_includeCCLink','in_monitorSize','in_includeEStop'].forEach(id=>{
+['in_includeBasic','in_includeAuto','in_includeManual','in_includeMonitor','in_includeCabinet','in_includePLC','in_includeAccessories','in_includeCCLink','in_monitorSize','in_includeEStop','in_includeWiring'].forEach(id=>{
   document.getElementById(id).addEventListener('change', calc);
 });
 document.getElementById('in_includeMonitor').addEventListener('change', function(){
@@ -1080,6 +1310,8 @@ renderBasicPriceTable();
 addMotorRow({type:'BC', kw:3.7, count:1});
 addMotorRow({type:'BC', kw:5.5, count:1});
 addMotorRow({type:'BE', kw:11, count:1});
+migrateLegacyStorage();
+refreshProjectSelect();
 </script>
 </body>
 </html>
